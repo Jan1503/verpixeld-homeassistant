@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component
+# The camera of Home Assistant needs it; a normal installation has it.
+PyTurboJPEG
