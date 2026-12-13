@@ -146,7 +146,9 @@ async def test_found_at_another_address(hass: HomeAssistant, host: FakeHost) -> 
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-@pytest.mark.parametrize("message", [{}, {"id": "x", "url": ADDRESS}, {"id": "a" * 32}, {"id": "f" * 32, "url": ADDRESS}])
+@pytest.mark.parametrize(
+    "message", [{}, {"id": "x", "url": ADDRESS}, {"id": "a" * 32}, {"id": "f" * 32, "url": ADDRESS}]
+)
 async def test_found_nonsense(hass: HomeAssistant, host: FakeHost, message: dict[str, Any]) -> None:
     """Anybody can write to a topic."""
     assert (await tell(hass, **message))["reason"] == "cannot_connect"

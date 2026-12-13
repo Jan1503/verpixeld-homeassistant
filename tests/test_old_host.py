@@ -64,7 +64,7 @@ async def test_wall_refuses(hass: HomeAssistant, host: FakeHost) -> None:
 
 
 @pytest.mark.usefixtures("running")
-async def test_update_makes_it_known(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHost) -> None:
+async def test_update_makes_it_known(hass: HomeAssistant, running: MockConfigEntry, entry: MockConfigEntry, host: FakeHost) -> None:
     """After an update of the host it is known by its id, and tells its changes."""
     hass.config_entries.async_update_entry(entry, unique_id="host.test:5001")
     await later(hass, minutes=1)
