@@ -199,7 +199,7 @@ async def test_search(hass: HomeAssistant, host: FakeHost) -> None:
     await play(hass, found[1].media_content_id, enqueue="add")
     assert host.told("/api/music/queue") == {**song, "where": "last", "sound": True}
 
-    assert [x.title for x in await search("FIRE")][0] == "Fireplace"
+    assert (await search("FIRE"))[0].title == "Fireplace"
     assert [x.title for x in await search("fire", media_filter_classes=["music"])] == ["Miles Davis - So What"]
     assert await search(" ") == []
     host.refuse["/api/music/search"] = "broken"
