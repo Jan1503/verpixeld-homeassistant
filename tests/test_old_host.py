@@ -4,8 +4,10 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.verpixeld.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import issue_registry as ir
 
 from .common import EXTENSION, LIGHT, PLAYER, act, later, settle, state
 from .host import HOST_ID, FakeHost
@@ -67,11 +69,14 @@ async def test_update_makes_it_known(hass: HomeAssistant, entry: MockConfigEntry
     hass.config_entries.async_update_entry(entry, unique_id="host.test:5001")
     await later(hass, minutes=1)
     assert entry.unique_id == "host.test:5001"
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, f"old_host_{running.entry_id}")
     assert hass.states.get("switch.verpixeld_hallway_alarm") is None
     host.api = 2
     await later(hass, minutes=2)
     await settle(hass)
     assert state(hass, "switch.verpixeld_hallway_alarm").state == "on"
+    assert not issues.async_get_issue(DOMAIN, f"old_host_{running.entry_id}")
     assert entry.unique_id == HOST_ID
     assert entry.runtime_data.gets_events("hallway")
 

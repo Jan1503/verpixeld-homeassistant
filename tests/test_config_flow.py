@@ -1,12 +1,16 @@
 """Setting up a host and moving it."""
 
+import json
+from typing import Any
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.verpixeld.const import DOMAIN
-from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_MQTT, SOURCE_USER, ConfigEntryState, ConfigFlowResult
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.service_info.mqtt import MqttServiceInfo
 
 from .host import ADDRESS, FakeHost
 
@@ -98,3 +102,51 @@ async def test_old_host(hass: HomeAssistant, host: FakeHost) -> None:
     done = await add(hass, ADDRESS)
     assert done["result"].unique_id == "host.test:5001"
     assert await hass.config_entries.async_unload(done["result"].entry_id)
+
+
+async def tell(hass: HomeAssistant, **message: Any) -> ConfigFlowResult:
+    """The host tells over MQTT where it is."""
+    info = MqttServiceInfo(
+        topic="verpixeld/host/x",
+        payload=json.dumps(message) if message else "",
+        qos=0,
+        retain=True,
+        subscribed_topic="verpixeld/host/+",
+        timestamp=0,
+    )
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_MQTT}, data=info)
+    await hass.async_block_till_done()
+    return flow
+
+
+async def test_found(hass: HomeAssistant, host: FakeHost) -> None:
+    """Offered, and set up when the user wants it."""
+    flow = await tell(hass, id=host.id, url=ADDRESS + "/")
+    assert (flow["type"], flow["step_id"]) == (FlowResultType.FORM, "confirm")
+    done = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    await hass.async_block_till_done()
+    assert done["type"] is FlowResultType.CREATE_ENTRY
+    entry = done["result"]
+    assert (entry.unique_id, entry.data["url"]) == (host.id, ADDRESS)
+    assert (await tell(hass, id=host.id, url="https://moved.test:5001"))["reason"] == "already_configured"
+    assert entry.data["url"] == ADDRESS
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_found_at_another_address(hass: HomeAssistant, host: FakeHost) -> None:
+    """An entry that does not get through takes the new address."""
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=host.id, data={"url": "https://old.test:5001"})
+    entry.add_to_hass(hass)
+    host.down = True
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert (await tell(hass, id=host.id, url=ADDRESS))["reason"] == "cannot_connect"
+    host.down = False
+    assert (await tell(hass, id=host.id, url=ADDRESS))["reason"] == "already_configured"
+    assert (entry.data["url"], entry.state) == (ADDRESS, ConfigEntryState.LOADED)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("message", [{}, {"id": "x", "url": ADDRESS}, {"id": "a" * 32}, {"id": "f" * 32, "url": ADDRESS}])
+async def test_found_nonsense(hass: HomeAssistant, host: FakeHost, message: dict[str, Any]) -> None:
+    """Anybody can write to a topic."""
+    assert (await tell(hass, **message))["reason"] == "cannot_connect"

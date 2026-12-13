@@ -2,7 +2,7 @@
 
 Custom integration for LED walls driven by a [verpixeld](https://github.com/Jan1503/verpixeld) host. Every wall becomes a device. It talks to the host directly in the local network; no MQTT and no cloud.
 
-> Early version, made for trying things out. It is not part of Home Assistant and not in the HACS default list.
+> This is a custom integration. It is not part of Home Assistant and not in the HACS default list.
 
 ## What you get per wall
 
@@ -125,7 +125,7 @@ Speech (`tts.speak`) and everything played with `announce: true` is heard over w
 ## Requirements
 
 - Home Assistant 2026.10 or newer
-- A verpixeld host. With version 2026.12.1 or newer changes arrive at once, the host is recognized when its address changes, and it ends what it shows for a while. Older ones work too, but are asked every five seconds.
+- A verpixeld host, 2026.12.1 or newer. Older ones work too, but are asked every five seconds and lack alarm clock, queue, announcements, cameras and pictures; Home Assistant then has an entry under **Repairs**.
 - The host must be able to reach Home Assistant if it should play media or speech or show pictures from there. Cameras are read from their own stream where they have one, so the host must reach the camera too. Set the local address under **Settings → System → Network**.
 
 ## Installation
@@ -134,16 +134,36 @@ Speech (`tts.speak`) and everything played with `announce: true` is heard over w
 
 **By hand:** copy `custom_components/verpixeld` into the folder `custom_components` next to your `configuration.yaml` → restart Home Assistant.
 
-Then **Settings → Devices & services → Add integration → verpixeld** and enter the address of the host as in the browser, with `https` and port. Leave the certificate check off if the host uses its own self-signed certificate.
+Then **Settings → Devices & services**. A host that is itself connected to Home Assistant (for its tiles) is found by itself if Home Assistant has MQTT; just confirm it. Otherwise **Add integration → verpixeld** and enter the address of the host as in the browser, with `https` and port. Leave the certificate check off if the host uses its own self-signed certificate.
 
-## Together with MQTT
+**To remove it:** delete the entry on the page of the integration, then the download in HACS, and restart Home Assistant. Nothing stays at the host.
 
-The host can also announce its walls over MQTT (**Expose as HA device**). Both work side by side, but then there are two devices per wall.
+## Instead of the MQTT devices
+
+The host can also register its walls over MQTT (**Register devices over MQTT** in its settings). Both work side by side, but then every wall is there twice. This integration has everything the MQTT devices have, so you can switch them off once your automations and dashboards use the new entities:
+
+| MQTT device | Here |
+|---|---|
+| Notify Wall, text Toast | Notify, or the action `verpixeld.show_message` |
+| Sensor Last toast | not there |
+| Number Brightness | Light |
+| Select Layout | Select: Layout |
+| Switch Night mode schedule | Switch: Night mode schedule |
+| Binary sensor Night active | Binary sensor: Night |
+| Number Volume, switch Mute | Media player |
+| Sensors Now playing and Playback | Media player |
+| Select Radio station | Source of the media player |
+| Buttons Play/pause, Stop, Next, Previous | Media player |
+| Button Remember song | Button: Remember song |
+| Number Sleep timer | Number: Sleep timer |
+| Switch Alarm, sensor Next alarm | Switch: Alarm, sensor: Next alarm |
+| Switch Wall spectrum | Switch: Spectrum |
+| Binary sensor Board online | not there; Spectrum is unavailable without an audio panel |
 
 ## Good to know
 
 - Every wall sends its changes, so a button at the panel is seen in Home Assistant at once. If that connection breaks, the state is read every five seconds until it is back.
-- With a host from before 2026.12.1 the timer of `show_extension` runs in Home Assistant. After a restart of Home Assistant the extension stays until you take it away.
+- With an older host the timer of `show_extension` runs in Home Assistant. After a restart of Home Assistant the extension stays until you take it away.
 - If the host gets another address, use **Reconfigure** on the page of the integration, or add the host again with the new address. Devices and entities stay.
 - The queue takes songs and files. Radio stations and favorites start at once and cannot wait in it.
 - A wall you add at the host appears by itself. The device of a wall you removed goes away.

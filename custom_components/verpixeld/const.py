@@ -18,3 +18,7 @@ EXTENSIONS_INTERVAL = timedelta(minutes=10)
 OPTION_OFF = "off"
 
 SUBENTRY_PRESET = "preset"
+
+# What the host has to know for everything in here, and the version that does.
+NEEDED_API = 2
+NEEDED_VERSION = "2026.12.1"

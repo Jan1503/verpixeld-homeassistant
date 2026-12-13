@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Mit verpixeld verbinden",
@@ -23,6 +24,10 @@
           "url": "Adresse des Hosts wie im Browser, mit https und Port.",
           "verify_ssl": "Ausgeschaltet lassen, wenn der Host sein eigenes, selbst signiertes Zertifikat benutzt."
         }
+      },
+      "confirm": {
+        "title": "verpixeld-Host gefunden",
+        "description": "Den Host unter {url} einrichten? Alle seine Wände werden als Geräte angelegt."
       }
     },
     "error": {
@@ -33,7 +38,8 @@
     "abort": {
       "already_configured": "Dieser Host ist schon eingerichtet.",
       "reconfigure_successful": "Die Adresse wurde geändert.",
-      "another_host": "Das ist ein anderer Host. Füge ihn neu hinzu."
+      "another_host": "Das ist ein anderer Host. Füge ihn neu hinzu.",
+      "cannot_connect": "Unter dieser Adresse antwortet kein verpixeld-Host."
     }
   },
   "entity": {
@@ -363,6 +369,12 @@
         "not_loaded": "Der Host ist gerade nicht erreichbar.",
         "extension_gone": "Der Host kennt diese Extension nicht mehr."
       }
+    }
+  },
+  "issues": {
+    "old_host": {
+      "title": "Der verpixeld-Host ist zu alt",
+      "description": "Der Host unter {url} funktioniert, aber Wecker, Warteschlange, Durchsagen, Kameras und Bilder brauchen verpixeld {needed} oder neuer. Aktualisiere den Host, der Rest erscheint dann von selbst."
     }
   }
 }

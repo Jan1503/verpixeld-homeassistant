@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Connect to verpixeld",
@@ -23,6 +24,10 @@
           "url": "Address of the host as in the browser, with https and port.",
           "verify_ssl": "Leave this off if the host uses its own self-signed certificate."
         }
+      },
+      "confirm": {
+        "title": "verpixeld host found",
+        "description": "Set up the host at {url}? All its walls are added as devices."
       }
     },
     "error": {
@@ -33,7 +38,8 @@
     "abort": {
       "already_configured": "This host is already set up.",
       "reconfigure_successful": "The address was changed.",
-      "another_host": "This is another host. Add it as a new one."
+      "another_host": "This is another host. Add it as a new one.",
+      "cannot_connect": "No verpixeld host answers at this address."
     }
   },
   "entity": {
@@ -363,6 +369,12 @@
         "not_loaded": "The host cannot be reached right now.",
         "extension_gone": "The host does not know this extension any more."
       }
+    }
+  },
+  "issues": {
+    "old_host": {
+      "title": "The verpixeld host is too old",
+      "description": "The host at {url} works, but alarm clock, queue, announcements, cameras and pictures need verpixeld {needed} or newer. Update the host; the rest appears by itself."
     }
   }
 }

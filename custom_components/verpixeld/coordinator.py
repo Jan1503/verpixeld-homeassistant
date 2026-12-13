@@ -9,14 +9,23 @@ import time
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from . import const
 from .api import VerpixeldClient, VerpixeldError
-from .const import CHECK_INTERVAL, DOMAIN, EXTENSIONS_INTERVAL, LIBRARY_INTERVAL, LOGGER, POLL_INTERVAL
+from .const import (
+    CHECK_INTERVAL,
+    DOMAIN,
+    EXTENSIONS_INTERVAL,
+    LIBRARY_INTERVAL,
+    LOGGER,
+    NEEDED_API,
+    NEEDED_VERSION,
+    POLL_INTERVAL,
+)
 from .models import Choice, Extension, Host, Json, Library, Wall
 from .old_host import OldShows, read_wall
 from .presets import Preset, presets_of
@@ -28,6 +37,11 @@ type VerpixeldConfigEntry = ConfigEntry[VerpixeldCoordinator]
 def device_key(entry: VerpixeldConfigEntry, wall_id: str) -> str:
     """Identifies the device of a wall."""
     return f"{entry.entry_id}_{wall_id}"
+
+
+def old_host_issue(entry: VerpixeldConfigEntry) -> str:
+    """Name of the entry under repairs."""
+    return f"old_host_{entry.entry_id}"
 
 
 class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
@@ -164,11 +178,30 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
         if self._host and (self._host.version, self._host.api) != (host.version, host.api):
             # It was updated and may offer more than there are entities for.
             self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        if self._host != host:
+            self._report_old_host(host)
         self._host, known = host, host.id
         if known is None or entry.unique_id == known:
             return
         if not self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, known):
             self.hass.config_entries.async_update_entry(entry, unique_id=known)
+
+    def _report_old_host(self, host: Host) -> None:
+        """An entry under repairs while the host lacks what is offered here."""
+        issue = old_host_issue(self.config_entry)
+        if host.api >= NEEDED_API:
+            ir.async_delete_issue(self.hass, DOMAIN, issue)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            learn_more_url="https://github.com/Jan1503/verpixeld",
+            translation_key="old_host",
+            translation_placeholders={"url": self.client.url, "needed": NEEDED_VERSION},
+        )
 
     def _remove_gone(self, walls: dict[str, Wall]) -> None:
         """Devices of walls that were removed at the host."""

@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
 import probatio as vol
 from yarl import URL
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, ConfigSubentryFlow
+from homeassistant.config_entries import (
+    SOURCE_IGNORE,
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    ConfigSubentryFlow,
+)
 from homeassistant.const import CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import BooleanSelector, TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.helpers.service_info.mqtt import MqttServiceInfo
 
 from .api import VerpixeldClient, VerpixeldConnectionError, VerpixeldError
 from .const import DOMAIN, LOGGER, SUBENTRY_PRESET
@@ -40,10 +49,18 @@ def _is_host_id(key: str | None) -> bool:
     return bool(key and re.fullmatch("[0-9a-f]{32}", key))
 
 
+def _answers(entry: ConfigEntry) -> bool:
+    """The host is reached under the address we have."""
+    return entry.state is ConfigEntryState.LOADED and entry.runtime_data.last_update_success
+
+
 class VerpixeldConfigFlow(ConfigFlow, domain=DOMAIN):
     """Asks for the address of the host."""
 
     VERSION = 1
+
+    def __init__(self) -> None:
+        self._found: dict[str, Any] = {}
 
     @classmethod
     @callback
@@ -58,6 +75,37 @@ class VerpixeldConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The host has another address now."""
         return await self._ask("reconfigure", user_input, dict(self._get_reconfigure_entry().data))
+
+    async def async_step_mqtt(self, discovery_info: MqttServiceInfo) -> ConfigFlowResult:
+        """A host that Home Assistant is connected to tells where it is."""
+        try:
+            told = json.loads(discovery_info.payload)
+            key, address = str(told["id"]), str(told["url"])
+        except (ValueError, KeyError, TypeError):
+            return self.async_abort(reason="cannot_connect")
+        if not _is_host_id(key):
+            return self.async_abort(reason="cannot_connect")
+        data = {CONF_URL: address, CONF_VERIFY_SSL: False}
+        if (known := await self.async_set_unique_id(key)) and (known.source == SOURCE_IGNORE or _answers(known)):
+            return self.async_abort(reason="already_configured")
+        client, _ = await self._check(data)
+        # What is told could be old, or about something else.
+        if client is None or client.host.id != key:
+            return self.async_abort(reason="cannot_connect")
+        data[CONF_URL] = client.url
+        self._abort_if_unique_id_configured(updates={CONF_URL: client.url})
+        self._async_abort_entries_match({CONF_URL: client.url})
+        self._found = data
+        self.context["title_placeholders"] = {"name": URL(client.url).host or ""}
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Nothing is set up without being asked for."""
+        url = self._found[CONF_URL]
+        if user_input is not None:
+            return self.async_create_entry(title=f"verpixeld ({URL(url).host})", data=self._found)
+        self._set_confirm_only()
+        return self.async_show_form(step_id="confirm", description_placeholders={"url": url})
 
     async def _ask(self, step: str, user_input: dict[str, Any] | None, values: dict[str, Any]) -> ConfigFlowResult:
         errors: dict[str, str] = {}
