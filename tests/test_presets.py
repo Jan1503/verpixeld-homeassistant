@@ -24,9 +24,7 @@ DEFAULTS = {
 
 async def start(hass: HomeAssistant, entry: MockConfigEntry) -> Any:
     """Open the form for a new one."""
-    return await hass.config_entries.subentries.async_init(
-        (entry.entry_id, "preset"), context={"source": SOURCE_USER}
-    )
+    return await hass.config_entries.subentries.async_init((entry.entry_id, "preset"), context={"source": SOURCE_USER})
 
 
 async def add(hass: HomeAssistant, entry: MockConfigEntry, name: str, **options: Any) -> Any:

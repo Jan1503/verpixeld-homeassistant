@@ -72,9 +72,7 @@ class WallLight(WallEntity, LightEntity):
         async with self.telling():
             await self.coordinator.shows.extension(self.wall_id, preset, options, duration)
 
-    async def async_show_camera(
-        self, camera: str, title: str | None = None, duration: timedelta | None = None
-    ) -> None:
+    async def async_show_camera(self, camera: str, title: str | None = None, duration: timedelta | None = None) -> None:
         """A camera over the layout."""
         self.needs(1)
         addresses = await camera_addresses(self.hass, camera)
