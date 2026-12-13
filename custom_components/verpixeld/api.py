@@ -1,12 +1,22 @@
-"""Client for the HTTP API of a verpixeld host."""
+"""Client for the HTTP API of a verpixeld host. Knows nothing about Home Assistant."""
 
 from __future__ import annotations
 
+import asyncio
+import base64
+import binascii
+from collections.abc import Awaitable
+from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
 import aiohttp
 from yarl import URL
+
+from .models import Choice, Json, Library, Media, Wall
+
+type Picture = tuple[bytes, str]
 
 TIMEOUT = aiohttp.ClientTimeout(total=15)
 # A video address is looked up and opened before the host answers.
@@ -20,6 +30,10 @@ class VerpixeldError(Exception):
 
 class VerpixeldConnectionError(VerpixeldError):
     """The host does not answer, or something else answers in its place."""
+
+
+class VerpixeldNotFoundError(VerpixeldError):
+    """The host does not know the path: it is older than this client."""
 
 
 def part(name: str) -> str:
@@ -38,15 +52,103 @@ class VerpixeldClient:
         """Web page of a wall."""
         return f"{self.url}/wall/{part(wall)}/"
 
-    async def find(self) -> list[dict[str, Any]]:
-        """Walls of the host. Follows a redirect from HTTP to HTTPS once and stays there."""
+    # Reading
+
+    async def find(self) -> None:
+        """See whether a host answers. Follows a redirect from HTTP to HTTPS once and stays there."""
         try:
             async with self._session.get(URL(f"{self.url}/api/walls", encoded=True), timeout=TIMEOUT) as answer:
-                walls = self._data(await answer.json(content_type=None), answer.status)["walls"]
+                _ = _data(await answer.json(content_type=None), answer.status)["walls"]
                 self.url = str(answer.url.origin()).rstrip("/")
-                return walls
         except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
             raise VerpixeldConnectionError(str(err) or type(err).__name__) from err
+
+    async def walls(self) -> dict[str, Wall]:
+        """All walls with what is on them."""
+        found = await self.get("/api/walls")
+        try:
+            infos = list(found["walls"])
+            read = await asyncio.gather(*(self._wall(info) for info in infos))
+        except (KeyError, TypeError) as err:
+            raise VerpixeldConnectionError("Unexpected list of walls") from err
+        return {wall.id: wall for wall in read}
+
+    async def _wall(self, info: Json) -> Wall:
+        wall = Wall.parse(info)
+        # A wall that is starting has no status yet.
+        if info.get("state") != "running" or not info.get("light"):
+            return wall
+        try:
+            media, radio, layout, content = await asyncio.gather(
+                self.get("/api/media/status?lite=true", wall.id),
+                self.get("/api/radio/now", wall.id),
+                self.get("/api/layout/current", wall.id),
+                self.get("/api/layout/content", wall.id),
+            )
+        except VerpixeldError:
+            return wall
+        return replace(
+            wall,
+            online=True,
+            media=Media.parse(media, radio, datetime.now(UTC)),
+            layout=layout.get("scene"),
+            contents={c["canvasName"]: c["extensionName"] for c in content.get("contents", [])},
+            sleep_minutes=int(radio.get("sleepMinutes") or 0),
+        )
+
+    async def library(self, wall: str) -> Library:
+        """Layouts and favorites of a wall."""
+        layouts, favorites = await asyncio.gather(
+            self.get("/api/layout/saved", wall),
+            self.get("/api/favorites", wall),
+        )
+        return Library(
+            layouts=tuple(sorted({x["name"] for x in layouts if x.get("name")}, key=str.casefold)),
+            favorites=tuple(Choice.favorite(f) for f in favorites.get("favorites", [])),
+        )
+
+    async def stations(self) -> tuple[Choice, ...]:
+        """Saved radio stations, the same on all walls."""
+        return tuple(Choice.station(s) for s in (await self.get("/api/radio/stations")).get("stations", []))
+
+    async def extensions(self, wall: str) -> tuple[str, ...]:
+        """Names of the extensions, the same on all walls."""
+        found = await self.get("/api/extensions/available", wall)
+        return tuple(sorted({x["displayName"] for x in found}, key=str.casefold))
+
+    async def cover(self, wall: str) -> Picture | str | None:
+        """Picture of what plays, or the address of one that is elsewhere."""
+        try:
+            found = (await self.get("/api/media/current-thumbnail", wall)).get("thumbnail")
+        except VerpixeldError:
+            return None
+        if not found:
+            return None
+        if found.startswith("data:"):
+            head, _, data = found.partition(",")
+            try:
+                return base64.b64decode(data), head[5:].partition(";")[0]
+            except binascii.Error:
+                return None
+        if found.startswith("/"):
+            return await self.picture(found, wall)
+        return str(found)
+
+    async def picture(self, path: str, wall: str) -> Picture | None:
+        """A picture and its type, or nothing."""
+        try:
+            async with self._session.get(self._address(path, wall), timeout=TIMEOUT) as answer:
+                if answer.status != 200 or not answer.content_type.startswith("image/"):
+                    return None
+                return await answer.read(), answer.content_type
+        except (aiohttp.ClientError, TimeoutError):
+            return None
+
+    def preview_stream(self, wall: str) -> Awaitable[aiohttp.ClientResponse]:
+        """The wall as it is now, as a request that still has to be awaited."""
+        return self._session.get(self._address("/api/preview/stream", wall), timeout=STREAM_TIMEOUT)
+
+    # Asking
 
     async def get(self, path: str, wall: str | None = None) -> Any:
         """Read something; with a wall, from that wall."""
@@ -56,26 +158,12 @@ class VerpixeldClient:
         self,
         path: str,
         wall: str | None = None,
-        body: dict[str, Any] | None = None,
+        body: Json | None = None,
         *,
-        timeout: aiohttp.ClientTimeout = TIMEOUT,
+        timeout: aiohttp.ClientTimeout = TIMEOUT,  # noqa: ASYNC109 - passed on to aiohttp
     ) -> Any:
         """Change something; with a wall, on that wall."""
         return await self._request("POST", path, wall, body, timeout)
-
-    async def picture(self, path: str, wall: str) -> tuple[bytes | None, str | None]:
-        """A picture and its type, or nothing."""
-        try:
-            async with self._session.get(self._address(path, wall), timeout=TIMEOUT) as answer:
-                if answer.status != 200 or not answer.content_type.startswith("image/"):
-                    return None, None
-                return await answer.read(), answer.content_type
-        except (aiohttp.ClientError, TimeoutError):
-            return None, None
-
-    def preview_stream(self, wall: str):
-        """The wall as it is now, as a request that still has to be awaited."""
-        return self._session.get(self._address("/api/preview/stream", wall), timeout=STREAM_TIMEOUT)
 
     def _address(self, path: str, wall: str | None) -> URL:
         prefix = f"/wall/{part(wall)}" if wall else ""
@@ -86,11 +174,11 @@ class VerpixeldClient:
         method: str,
         path: str,
         wall: str | None,
-        body: dict[str, Any] | None = None,
-        timeout: aiohttp.ClientTimeout = TIMEOUT,
+        body: Json | None = None,
+        timeout: aiohttp.ClientTimeout = TIMEOUT,  # noqa: ASYNC109 - passed on to aiohttp
     ) -> Any:
         # A redirect would turn a POST into a GET and look like success.
-        options: dict[str, Any] = {"timeout": timeout, "allow_redirects": False}
+        options: Json = {"timeout": timeout, "allow_redirects": False}
         if body is not None:
             options["json"] = body
         try:
@@ -98,16 +186,16 @@ class VerpixeldClient:
                 if answer.status in (301, 302, 307, 308):
                     raise VerpixeldConnectionError("The host moved to another address")
                 if answer.status == 404:
-                    raise VerpixeldError(f"The host does not know {path}; is it up to date?")
-                return self._data(await answer.json(content_type=None), answer.status)
+                    raise VerpixeldNotFoundError(f"The host does not know {path}; is it up to date?")
+                return _data(await answer.json(content_type=None), answer.status)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise VerpixeldConnectionError(str(err) or type(err).__name__) from err
 
-    @staticmethod
-    def _data(answer: Any, status: int) -> Any:
-        if not isinstance(answer, dict):
-            raise VerpixeldConnectionError(f"Unexpected answer ({status})")
-        if not answer.get("success", status < 400):
-            raise VerpixeldError(str(answer.get("error") or answer.get("message") or f"Refused ({status})"))
-        # Some answers carry their content directly instead of in "data".
-        return answer["data"] if answer.get("data") is not None else answer
+
+def _data(answer: Any, status: int) -> Any:
+    if not isinstance(answer, dict):
+        raise VerpixeldConnectionError(f"Unexpected answer ({status})")
+    if not answer.get("success", status < 400):
+        raise VerpixeldError(str(answer.get("error") or answer.get("message") or f"Refused ({status})"))
+    # Some answers carry their content directly instead of in "data".
+    return answer["data"] if answer.get("data") is not None else answer

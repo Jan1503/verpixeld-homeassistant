@@ -10,6 +10,7 @@ from yarl import URL
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_URL, CONF_VERIFY_SSL
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import BooleanSelector, TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import VerpixeldClient, VerpixeldConnectionError, VerpixeldError
 from .const import DOMAIN, LOGGER
@@ -18,9 +19,11 @@ from .const import DOMAIN, LOGGER
 def _form(values: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
-            vol.Required(CONF_URL, default=values.get(CONF_URL, vol.UNDEFINED)): str,
+            vol.Required(CONF_URL, default=values.get(CONF_URL, vol.UNDEFINED)): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.URL)
+            ),
             # The host makes its own certificate unless it is given one.
-            vol.Required(CONF_VERIFY_SSL, default=values.get(CONF_VERIFY_SSL, False)): bool,
+            vol.Required(CONF_VERIFY_SSL, default=values.get(CONF_VERIFY_SSL, False)): BooleanSelector(),
         }
     )
 

@@ -12,6 +12,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -31,7 +33,8 @@ class WallCamera(WallEntity, Camera):
 
     async def async_camera_image(self, width: int | None = None, height: int | None = None) -> bytes | None:
         """One picture."""
-        return (await self.coordinator.client.picture("/api/preview/frame", self.wall_id))[0]
+        picture = await self.coordinator.client.picture("/api/preview/frame", self.wall_id)
+        return picture[0] if picture else None
 
     async def handle_async_mjpeg_stream(self, request: web.Request) -> web.StreamResponse | None:
         """The host's own stream, passed on."""

@@ -9,8 +9,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .api import part
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
+
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
@@ -32,12 +35,15 @@ class NightModeSwitch(WallEntity, SwitchEntity):
     @property
     def is_on(self) -> bool:
         """The schedule is active, not necessarily night."""
-        return bool(self.wall.light.get("nightMode"))
+        return self.wall.light.night_mode
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Follow the schedule."""
-        await self.coordinator.async_light(self.wall_id, nightMode=True)
+        await self._change(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Ignore the schedule."""
-        await self.coordinator.async_light(self.wall_id, nightMode=False)
+        await self._change(False)
+
+    async def _change(self, on: bool) -> None:
+        await self.tell_host(f"/api/walls/{part(self.wall_id)}/light", {"nightMode": on})

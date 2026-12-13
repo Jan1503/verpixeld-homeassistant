@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import AsyncIterator, Callable, Iterable
+from contextlib import asynccontextmanager
+from typing import Any
 
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .api import VerpixeldConnectionError, VerpixeldError, VerpixeldNotFoundError
 from .const import DOMAIN
-from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator, Wall
+from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator, device_key
+from .models import Json, Wall
 
 
 class WallEntity(CoordinatorEntity[VerpixeldCoordinator]):
@@ -23,27 +28,61 @@ class WallEntity(CoordinatorEntity[VerpixeldCoordinator]):
         super().__init__(coordinator)
         self.wall_id = wall_id
         self._last = wall = coordinator.data[wall_id]
-        device = f"{coordinator.config_entry.entry_id}_{wall_id}"
+        device = device_key(coordinator.config_entry, wall_id)
         self._attr_unique_id = f"{device}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device)},
             name=f"verpixeld {wall.name}",
             manufacturer="verpixeld",
-            model=f"LED wall {wall.info['width']} x {wall.info['height']}" if wall.info.get("width") else "LED wall",
+            model=f"LED wall {wall.width} x {wall.height}" if wall.width else "LED wall",
             configuration_url=coordinator.client.wall_url(wall_id),
         )
 
     @property
     def wall(self) -> Wall:
         """The wall as last seen, also when it was removed: Home Assistant asks unavailable entities too."""
-        self._last = (self.coordinator.data or {}).get(self.wall_id, self._last)
+        self._last = self.coordinator.data.get(self.wall_id, self._last)
         return self._last
 
     @property
     def available(self) -> bool:
         """The host answers and the wall runs."""
-        wall = (self.coordinator.data or {}).get(self.wall_id)
+        wall = self.coordinator.data.get(self.wall_id)
         return super().available and wall is not None and wall.online
+
+    @asynccontextmanager
+    async def telling(self) -> AsyncIterator[None]:
+        """Around requests that change something: refusals in the words of the user, then the result at once."""
+        try:
+            yield
+        except VerpixeldError as err:
+            raise refusal(err) from err
+        finally:
+            await self.coordinator.async_request_refresh()
+
+    async def tell(self, path: str, body: Json | None = None, **options: Any) -> None:
+        """Change something on this wall."""
+        async with self.telling():
+            await self.coordinator.client.post(path, self.wall_id, body, **options)
+
+    async def tell_host(self, path: str, body: Json | None = None) -> None:
+        """Change something at the host."""
+        async with self.telling():
+            await self.coordinator.client.post(path, None, body)
+
+
+def refusal(err: VerpixeldError) -> HomeAssistantError:
+    """What went wrong at the host, for the user."""
+    match err:
+        case VerpixeldNotFoundError():
+            key = "host_too_old"
+        case VerpixeldConnectionError():
+            key = "not_reached"
+        case _:
+            key = "refused"
+    return HomeAssistantError(
+        translation_domain=DOMAIN, translation_key=key, translation_placeholders={"reason": str(err)}
+    )
 
 
 @callback
@@ -59,8 +98,8 @@ def add_walls(
     @callback
     def update() -> None:
         new = [wall for wall in coordinator.data if wall not in known]
-        # A wall that was removed stays known: its entities are still there and wait for it.
-        known.update(new)
+        known.clear()
+        known.update(coordinator.data)
         if new:
             async_add_entities(entity for wall in new for entity in make(coordinator, wall))
 

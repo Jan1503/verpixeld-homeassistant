@@ -9,6 +9,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -29,4 +31,4 @@ class WallNotify(WallEntity, NotifyEntity):
     async def async_send_message(self, message: str, title: str | None = None) -> None:
         """Queue a toast."""
         body = {"message": message, "title": title or "Home Assistant"}
-        await self.coordinator.command("/api/homeassistant/toast", self.wall_id, body)
+        await self.tell("/api/homeassistant/toast", body)

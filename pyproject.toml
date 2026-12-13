@@ -1,0 +1,38 @@
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "E", "F", "I", "PT", "RUF", "SIM", "UP", "W"]
+ignore = [
+  "RUF012", # class attributes of entities are never changed
+]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-sort-within-sections = true
+known-first-party = ["custom_components", "homeassistant"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+packages = ["custom_components.verpixeld"]
+# Home Assistant and its libraries are not ours to check.
+follow_imports = "silent"
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["voluptuous.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.coverage.run]
+source = ["custom_components/verpixeld"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95

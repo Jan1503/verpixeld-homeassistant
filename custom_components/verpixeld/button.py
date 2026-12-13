@@ -11,6 +11,8 @@ from .api import part
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -29,7 +31,7 @@ class RememberSongButton(WallEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Fails with the host's words when nothing with a title plays."""
-        await self.coordinator.command("/api/songs/save", self.wall_id)
+        await self.tell("/api/songs/save")
 
 
 class RestartButton(WallEntity, ButtonEntity):
@@ -48,4 +50,4 @@ class RestartButton(WallEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         """Takes a few seconds, the wall is dark meanwhile."""
-        await self.coordinator.command(f"/api/walls/{part(self.wall_id)}/restart")
+        await self.tell_host(f"/api/walls/{part(self.wall_id)}/restart")

@@ -63,7 +63,10 @@
     },
     "select": {
       "extension": {
-        "name": "Extension"
+        "name": "Extension",
+        "state": {
+          "off": "Aus"
+        }
       },
       "layout": {
         "name": "Layout"
@@ -136,6 +139,26 @@
           "description": "Bestimmt die Farbe."
         }
       }
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "Keine Antwort von {url}: {reason}"
+    },
+    "not_reached": {
+      "message": "Der Host antwortet nicht: {reason}"
+    },
+    "refused": {
+      "message": "Der Host hat abgelehnt: {reason}"
+    },
+    "host_too_old": {
+      "message": "Der Host ist dafür zu alt: {reason}"
+    },
+    "unknown_extension": {
+      "message": "Es gibt keine Extension „{name}“. Bekannt: {known}"
+    },
+    "unknown_station": {
+      "message": "Es gibt keinen Sender „{name}“."
     }
   }
 }

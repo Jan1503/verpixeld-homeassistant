@@ -10,6 +10,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -34,8 +36,8 @@ class SleepTimer(WallEntity, NumberEntity):
     @property
     def native_value(self) -> float:
         """Minutes left."""
-        return self.wall.radio.get("sleepMinutes", 0)
+        return self.wall.sleep_minutes
 
     async def async_set_native_value(self, value: float) -> None:
         """Start or stop it."""
-        await self.coordinator.command(f"/api/sleep?minutes={int(value)}", self.wall_id)
+        await self.tell(f"/api/sleep?minutes={int(value)}")

@@ -11,6 +11,8 @@ from .const import OPTION_OFF
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
@@ -30,7 +32,7 @@ class LayoutSelect(WallEntity, SelectEntity):
     @property
     def options(self) -> list[str]:
         """Saved layouts."""
-        return self.coordinator.library(self.wall_id).layouts
+        return list(self.coordinator.library(self.wall_id).layouts)
 
     @property
     def current_option(self) -> str | None:
@@ -39,7 +41,7 @@ class LayoutSelect(WallEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Load a layout."""
-        await self.coordinator.command(f"/api/layout/load/{part(option)}", self.wall_id)
+        await self.tell(f"/api/layout/load/{part(option)}")
 
 
 class ExtensionSelect(WallEntity, SelectEntity):
@@ -62,4 +64,8 @@ class ExtensionSelect(WallEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Show it, or go back to the layout."""
-        await self.coordinator.async_select(self.wall_id, option)
+        async with self.telling():
+            if option == OPTION_OFF:
+                await self.coordinator.shows.hide(self.wall_id)
+            else:
+                await self.coordinator.shows.show(self.wall_id, option)

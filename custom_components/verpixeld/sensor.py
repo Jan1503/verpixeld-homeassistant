@@ -15,8 +15,9 @@ from homeassistant.const import EntityCategory, UnitOfInformation
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator, Wall
+from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
+from .models import Wall
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -41,7 +42,7 @@ SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         suggested_display_precision=0,
-        value=lambda wall: wall.info.get("fps"),
+        value=lambda wall: wall.fps,
     ),
     WallSensorDescription(
         key="memory",
@@ -52,9 +53,11 @@ SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         suggested_display_precision=0,
-        value=lambda wall: wall.info.get("memoryMb"),
+        value=lambda wall: wall.memory_mb,
     ),
 )
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
