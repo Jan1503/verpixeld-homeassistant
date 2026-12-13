@@ -12,7 +12,7 @@ Custom integration for LED walls driven by a [verpixeld](https://github.com/Jan1
 | **Media player** | What plays, with cover; play, pause, next, volume, mute, seek. Sources are the saved radio stations. The media browser shows stations, favorites and the media of Home Assistant |
 | **Camera** | Live picture of the wall |
 | **Select: Layout** | Load a saved layout |
-| **Select: Extension** | Put an extension over the whole wall, or take it away (`Off`) |
+| **Select: Extension** | Put an extension over the whole wall, or take it away (`off`) |
 | **Notify** | Message as a toast at the bottom of the wall |
 | **Switch: Night mode schedule** | Follow the night schedule or not |
 | **Number: Sleep timer** | Minutes until the music stops |
@@ -60,7 +60,7 @@ An extension shown this way lies on a canvas of its own named `Home Assistant`. 
 
 ## Requirements
 
-- Home Assistant 2025.3 or newer
+- Home Assistant 2026.10 or newer
 - A verpixeld host from 2026-12-13 or newer. Older ones have no switch for a single wall (`/api/walls/{id}/light`) and cannot play an address without a picture.
 - The host must be able to reach Home Assistant if it should play media or speech from there. Set the local address under **Settings → System → Network**.
 
@@ -82,11 +82,12 @@ The host can also announce its walls over MQTT (**Expose as HA device**). Both w
 - The timer of `show_extension` runs in Home Assistant. After a restart of Home Assistant an extension stays until you take it away.
 - Saving a layout at the host while an extension of Home Assistant is shown saves its canvas too.
 - Speech and music replace what plays; the radio does not come back by itself.
-- A wall you add at the host appears by itself. The device of a wall you removed can be deleted in Home Assistant.
+- A wall you add at the host appears by itself. The device of a wall you removed goes away.
+- **Download diagnostics** on the page of the integration gives a report for bug reports. It holds no addresses, names or titles.
 
 ## Development
 
-`pytest` runs the integration in a real Home Assistant against a host that only pretends (`pip install -r requirements_test.txt`, Linux). The same runs on GitHub together with `hassfest`.
+`pytest` runs the integration in a real Home Assistant against a host that only pretends (`pip install -r requirements_test.txt`, Linux). The same runs on GitHub together with `hassfest`, the HACS check, `ruff` and `mypy --strict`.
 
 ## License
 
