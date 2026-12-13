@@ -1,0 +1,75 @@
+"""Setting up a host and moving it."""
+
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.verpixeld.const import DOMAIN
+from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+
+from .host import ADDRESS, FakeHost
+
+
+async def add(hass: HomeAssistant, url: str) -> ConfigFlowResult:
+    """Fill in the form."""
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert flow["type"] is FlowResultType.FORM
+    done = await hass.config_entries.flow.async_configure(flow["flow_id"], {"url": url, "verify_ssl": False})
+    await hass.async_block_till_done()
+    return done
+
+
+async def test_add(hass: HomeAssistant, host: FakeHost) -> None:
+    """Address without https, then the same host again."""
+    assert (await add(hass, "host.test:5001/"))["type"] is FlowResultType.CREATE_ENTRY
+    again = await add(hass, ADDRESS)
+    assert (again["type"], again["reason"]) == (FlowResultType.ABORT, "already_configured")
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.data["url"] == ADDRESS
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("url", "refusal", "error"),
+    [
+        ("ftp://host.test", None, "invalid_url"),
+        ("https://host.test:abc", None, "invalid_url"),
+        ("host.test", "broken", "cannot_connect"),
+        ("host.test", "down", "cannot_connect"),
+    ],
+)
+async def test_add_fails(hass: HomeAssistant, host: FakeHost, url: str, refusal: str | None, error: str) -> None:
+    """The form says what is wrong and works afterwards."""
+    if refusal == "down":
+        host.down = True
+    elif refusal:
+        host.refuse["/api/walls"] = 500
+    failed = await add(hass, url)
+    assert failed["errors"] == {"base": error}
+    host.down = False
+    host.refuse.clear()
+    done = await hass.config_entries.flow.async_configure(failed["flow_id"], {"url": ADDRESS, "verify_ssl": False})
+    assert done["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(done["result"].entry_id)
+
+
+async def test_move(hass: HomeAssistant, running: MockConfigEntry) -> None:
+    """The host has another address."""
+    flow = await running.start_reconfigure_flow(hass)
+    done = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"url": "https://moved.test:5001", "verify_ssl": False}
+    )
+    await hass.async_block_till_done()
+    assert done["reason"] == "reconfigure_successful"
+    assert running.data["url"] == "https://moved.test:5001"
+
+
+async def test_move_to_known(hass: HomeAssistant, running: MockConfigEntry) -> None:
+    """Two entries for one host would fight."""
+    other = MockConfigEntry(domain=DOMAIN, unique_id="moved.test:5001", data={"url": "https://moved.test:5001"})
+    other.add_to_hass(hass)
+    flow = await other.start_reconfigure_flow(hass)
+    done = await hass.config_entries.flow.async_configure(flow["flow_id"], {"url": ADDRESS, "verify_ssl": False})
+    assert done["reason"] == "already_configured"

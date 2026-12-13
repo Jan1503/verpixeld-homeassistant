@@ -1,116 +1,90 @@
-"""The integration in a real Home Assistant, with a host that only pretends."""
+"""Setting up, staying up to date and taking down."""
 
-import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.verpixeld.const import DOMAIN
-from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
+from custom_components.verpixeld.diagnostics import async_get_config_entry_diagnostics
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 
-from .conftest import URL
-
-LIGHT = "light.verpixeld_hallway"
-PLAYER = "media_player.verpixeld_hallway_player"
+from .common import LIGHT, PLAYER, later, state
+from .host import FakeHost
 
 
-@pytest.fixture
-async def entry(hass: HomeAssistant, host):
-    """A host that is set up, and taken down at the end."""
-    entry = MockConfigEntry(domain=DOMAIN, unique_id="host.test:5001", data={"url": URL, "verify_ssl": False})
-    entry.add_to_hass(hass)
+async def test_unload(hass: HomeAssistant, running: MockConfigEntry) -> None:
+    """Nothing stays behind."""
+    assert running.state is ConfigEntryState.LOADED
+    assert await hass.config_entries.async_unload(running.entry_id)
+    assert running.state is ConfigEntryState.NOT_LOADED
+    assert state(hass, LIGHT).state == "unavailable"
+
+
+async def test_no_host(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHost) -> None:
+    """Home Assistant tries again later."""
+    host.down = True
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_host_away_and_back(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
+    """Unavailable while the host is away."""
+    host.down = True
+    await later(hass, minutes=1)
+    assert state(hass, PLAYER).state == "unavailable"
+    host.down = False
+    await later(hass, minutes=5)
+    assert state(hass, PLAYER).state == "playing"
+
+
+async def test_wall_restarts(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
+    """Only the button to restart it stays."""
+    host.walls[0]["state"] = "starting"
+    await later(hass, minutes=1)
+    assert state(hass, LIGHT).state == "unavailable"
+    assert state(hass, "button.verpixeld_hallway_restart").state != "unavailable"
+
+
+async def test_wall_refuses(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
+    """A wall that runs but does not answer."""
+    host.refuse["/api/layout/current"] = "busy"
+    await later(hass, minutes=1)
+    assert state(hass, LIGHT).state == "unavailable"
+
+
+async def test_walls_come_and_go(
+    hass: HomeAssistant, running: MockConfigEntry, host: FakeHost, device_registry: dr.DeviceRegistry
+) -> None:
+    """A device per wall, as long as the host has it."""
+    host.walls.append(host.wall("studio", "Studio"))
+    await later(hass, minutes=1)
+    assert state(hass, "light.verpixeld_studio").state == "on"
+    device = device_registry.async_get_device({(DOMAIN, f"{running.entry_id}_studio")})
+    assert device
+    assert device.model == "LED wall 384 x 192"
+    assert device.configuration_url == "https://host.test:5001/wall/studio/"
+
+    host.walls.pop()
+    await later(hass, minutes=2)
+    assert hass.states.get("light.verpixeld_studio") is None
+    host.walls.append(host.wall("studio", "Studio"))
+    await later(hass, minutes=3)
+    assert state(hass, "light.verpixeld_studio").state == "on"
+
+
+async def test_lists_fail(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHost) -> None:
+    """Without names for the lists the rest works."""
+    host.refuse["/api/favorites"] = "broken"
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    yield entry
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    assert entry.state is ConfigEntryState.NOT_LOADED
-
-
-def sent(host, path: str):
-    """Body of the last request to a path."""
-    return next(body for method, url, body, _ in reversed(host.mock_calls) if method == "POST" and path in str(url))
-
-
-async def test_states(hass: HomeAssistant, entry) -> None:
-    """Every entity says what the host said."""
-    light = hass.states.get(LIGHT)
-    assert (light.state, light.attributes["brightness"]) == ("on", 102)
-    player = hass.states.get(PLAYER)
-    assert player.state == "playing"
-    assert player.attributes["media_title"] == "So What"
-    assert player.attributes["source"] == "Jazz"
-    assert hass.states.get("select.verpixeld_hallway_layout").state == "Evening"
-    assert hass.states.get("select.verpixeld_hallway_extension").attributes["options"] == ["Off", "Aquarium", "Fireplace"]
-    assert hass.states.get("sensor.verpixeld_hallway_content").state == "Analog Clock"
-    assert hass.states.get("switch.verpixeld_hallway_night_mode_schedule").state == "off"
-    assert hass.states.get("camera.verpixeld_hallway_live_picture")
-    assert hass.states.get("notify.verpixeld_hallway_message")
-
-
-async def test_light(hass: HomeAssistant, entry, host) -> None:
-    """Brightness is percent at the host."""
-    await hass.services.async_call("light", "turn_on", {"entity_id": LIGHT, "brightness_pct": 30}, blocking=True)
-    assert sent(host, "/light") == {"on": True, "brightness": 30}
-
-
-async def test_show_extension(hass: HomeAssistant, entry, host) -> None:
-    """An extension gets a canvas over the whole wall and its options."""
-    data = {"entity_id": LIGHT, "extension": "fireplace", "duration": "00:30:00", "options": {"FlameSpeed": 40}}
-    await hass.services.async_call(DOMAIN, "show_extension", data, blocking=True)
-    canvas = sent(host, "/api/canvas/create")
-    assert (canvas["width"], canvas["height"], canvas["zOrder"]) == (384, 192, 335)
-    shown = sent(host, "/api/layout/assign")
-    assert (shown["extensionName"], shown["config"]) == ("Fireplace", {"FlameSpeed": 40})
-    with pytest.raises(ServiceValidationError):
-        await hass.services.async_call(DOMAIN, "show_extension", data | {"extension": "Nothing"}, blocking=True)
-
-
-async def test_message(hass: HomeAssistant, entry, host) -> None:
-    """The action and the notify entity end in the same toast."""
-    await hass.services.async_call(
-        DOMAIN, "show_message", {"entity_id": LIGHT, "message": "Done", "severity": "success"}, blocking=True
-    )
-    assert sent(host, "/toast") == {"message": "Done", "title": "Home Assistant", "severity": "success"}
-    await hass.services.async_call(
-        "notify",
-        "send_message",
-        {"entity_id": "notify.verpixeld_hallway_message", "message": "Hello", "title": "Door"},
-        blocking=True,
-    )
-    assert sent(host, "/toast") == {"message": "Hello", "title": "Door"}
-
-
-async def test_player(hass: HomeAssistant, entry, host) -> None:
-    """Volume, station and an address."""
-
-    async def call(service: str, **data) -> None:
-        await hass.services.async_call("media_player", service, {"entity_id": PLAYER, **data}, blocking=True)
-
-    await call("volume_set", volume_level=0.25)
-    await call("select_source", source="Jazz")
-    await call("play_media", media_content_id="https://files.test/a.mp3", media_content_type="music")
-    assert sent(host, "/youtube/play") == {"url": "https://files.test/a.mp3", "audioOnly": True}
-
-
-async def test_flow(hass: HomeAssistant, host) -> None:
-    """Address without https, then the same host again."""
-    for expected in (FlowResultType.CREATE_ENTRY, FlowResultType.ABORT):
-        flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-        assert flow["type"] is FlowResultType.FORM
-        done = await hass.config_entries.flow.async_configure(
-            flow["flow_id"], {"url": "host.test:5001/", "verify_ssl": False}
-        )
-        assert done["type"] is expected
-        await hass.async_block_till_done()
-    entry = hass.config_entries.async_entries(DOMAIN)[0]
-    assert entry.data["url"] == URL
+    assert state(hass, PLAYER).state == "playing"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_flow_no_host(hass: HomeAssistant, aioclient_mock) -> None:
-    """Nobody answers."""
-    aioclient_mock.get("https://nobody.test/api/walls", exc=TimeoutError)
-    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    done = await hass.config_entries.flow.async_configure(flow["flow_id"], {"url": "nobody.test", "verify_ssl": False})
-    assert done["errors"] == {"base": "cannot_connect"}
+async def test_diagnostics(hass: HomeAssistant, running: MockConfigEntry) -> None:
+    """Helpful, and nothing about the home."""
+    report = await async_get_config_entry_diagnostics(hass, running)
+    assert report["walls"][0]["size"] == [384, 192]
+    assert report["walls"][0]["extensions"] == ["Analog Clock"]
+    for private in ("host.test", "Hallway", "hallway", "So What", "Evening"):
+        assert private not in str(report)

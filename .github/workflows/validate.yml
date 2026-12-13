@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/ruff-action@v3
-      - run: ruff format --check
+      - run: ruff format --diff
 
   tests:
     runs-on: ubuntu-latest

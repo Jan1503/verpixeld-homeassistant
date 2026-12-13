@@ -1,49 +1,44 @@
-"""A host with one wall, as far as the integration asks it."""
+"""What the tests share."""
+
+from collections.abc import AsyncGenerator
 
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-URL = "https://host.test:5001"
-WALL = f"{URL}/wall/hallway"
+from custom_components.verpixeld.const import DOMAIN
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+
+from .host import ADDRESS, FakeHost
 
 
 @pytest.fixture(autouse=True)
-def _custom_integrations(enable_custom_integrations):
+def _custom_integrations(enable_custom_integrations: None) -> None:
     """Let Home Assistant find custom_components."""
 
 
 @pytest.fixture
-def host(aioclient_mock):
-    """Answers like a real host."""
+def host(aioclient_mock: AiohttpClientMocker) -> FakeHost:
+    """A host with one wall on which a radio station plays."""
+    return FakeHost(aioclient_mock)
 
-    def ok(data):
-        return {"success": True, "data": data}
 
-    light = {"on": True, "brightness": 40, "nightMode": False}
-    wall = {"id": "hallway", "name": "Hallway", "default": True, "state": "running", "memoryMb": 200, "restarts": 0}
-    wall |= {"width": 384, "height": 192, "fps": 60, "output": "network", "light": light, "hosts": []}
-    media = {"isRunning": True, "isPaused": False, "isAudioPlayback": True, "isRadioPlaying": True, "volume": 40}
-    media |= {"isMuted": False, "videoPosition": 0, "videoDuration": 0, "radioStationName": "Jazz"}
-    station = {"id": "s1", "name": "Jazz", "favicon": "https://radio.test/logo.png"}
+@pytest.fixture
+def entry(hass: HomeAssistant, host: FakeHost) -> MockConfigEntry:
+    """The host as it is remembered, not set up yet."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id="host.test:5001", data={"url": ADDRESS, "verify_ssl": False}, title="verpixeld"
+    )
+    entry.add_to_hass(hass)
+    return entry
 
-    get = aioclient_mock.get
-    get(f"{URL}/api/walls", json=ok({"inContainer": True, "walls": [wall]}))
-    get(f"{WALL}/api/media/status?lite=true", json=ok(media))
-    get(f"{WALL}/api/radio/now", json={"success": True, "station": station, "streamTitle": "So What", "sleepMinutes": 0})
-    get(f"{WALL}/api/layout/current", json=ok({"scene": "Evening"}))
-    get(f"{WALL}/api/layout/content", json=ok({"contents": [{"canvasName": "Main", "extensionName": "Analog Clock"}]}))
-    get(f"{WALL}/api/layout/saved", json=ok([{"name": "Morning"}, {"name": "Evening"}]))
-    get(f"{WALL}/api/favorites", json={"success": True, "favorites": [{"id": "f1", "name": "Film", "type": "YouTube"}]})
-    get(f"{WALL}/api/extensions/available", json=ok([{"displayName": "Fireplace"}, {"displayName": "Aquarium"}]))
-    get(f"{WALL}/api/canvas/stack", json=ok([{"name": "Main", "zOrder": 1, "isSystem": False}]))
-    get(f"{URL}/api/radio/stations", json={"success": True, "stations": [station]})
-    for path in (
-        "/api/canvas/create",
-        "/api/layout/assign",
-        "/api/homeassistant/toast",
-        "/api/media/audio/volume?volume=25",
-        "/api/radio/stations/s1/play",
-        "/api/youtube/play",
-    ):
-        aioclient_mock.post(f"{WALL}{path}", json={"success": True})
-    aioclient_mock.post(f"{URL}/api/walls/hallway/light", json=ok(light))
-    return aioclient_mock
+
+@pytest.fixture
+async def running(hass: HomeAssistant, entry: MockConfigEntry) -> AsyncGenerator[MockConfigEntry]:
+    """The host set up, and taken down at the end."""
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    yield entry
+    if entry.state is ConfigEntryState.LOADED:
+        assert await hass.config_entries.async_unload(entry.entry_id)
