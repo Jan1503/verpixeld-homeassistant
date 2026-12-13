@@ -119,7 +119,7 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
                 return await read_wall(self.client, listed)
             state, at = self._events.get(listed.id) or (await self.client.state(listed.id), now)
             return listed.with_state(state, at, now)
-        except (VerpixeldError, KeyError, TypeError, ValueError) as err:
+        except (VerpixeldError, AttributeError, KeyError, TypeError, ValueError) as err:
             LOGGER.debug("%s: %s", listed.name, err)
             return listed
 
@@ -175,7 +175,7 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
                 now = dt_util.utcnow()
                 try:
                     current = self._listed[wall].with_state(state, now, now)
-                except (KeyError, TypeError, ValueError) as err:
+                except (AttributeError, KeyError, TypeError, ValueError) as err:
                     LOGGER.debug("%s: unexpected state: %s", wall, err)
                     break
                 self._events[wall] = (state, now)

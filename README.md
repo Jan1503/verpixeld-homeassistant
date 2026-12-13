@@ -29,7 +29,7 @@ They are aimed at the light of a wall.
 | `verpixeld.hide_extension` | |
 | `verpixeld.show_message` | `message`, optional `title` and `severity` (`info`, `success`, `warning`, `error`) |
 
-An extension shown this way lies on a canvas of its own named `Home Assistant`. The layout below goes on and is back when the extension ends. The options are the parameters of the extension by their names in the API of the host (`/api/extensions/available`).
+An extension shown this way lies over the whole wall. The layout below goes on and is back when the extension ends. The host ends it by itself, also when Home Assistant restarts meanwhile. The schedule may change the layout below; a layout you pick ends it. The options are the parameters of the extension by their names in the API of the host (`/api/extensions/available`).
 
 ```yaml
 # The fireplace for two hours, on a dimmed wall
@@ -61,7 +61,7 @@ An extension shown this way lies on a canvas of its own named `Home Assistant`. 
 ## Requirements
 
 - Home Assistant 2026.10 or newer
-- A verpixeld host from 2026-12-13 or newer. Older ones have no switch for a single wall (`/api/walls/{id}/light`) and cannot play an address without a picture.
+- A verpixeld host. With version 2026.12.1 or newer changes arrive at once, the host is recognized when its address changes, and it ends what it shows for a while. Older ones work too, but are asked every five seconds.
 - The host must be able to reach Home Assistant if it should play media or speech from there. Set the local address under **Settings → System → Network**.
 
 ## Installation
@@ -78,9 +78,9 @@ The host can also announce its walls over MQTT (**Expose as HA device**). Both w
 
 ## Good to know
 
-- The state is read every five seconds, and right after a command.
-- The timer of `show_extension` runs in Home Assistant. After a restart of Home Assistant an extension stays until you take it away.
-- Saving a layout at the host while an extension of Home Assistant is shown saves its canvas too.
+- Every wall sends its changes, so a button at the panel is seen in Home Assistant at once. If that connection breaks, the state is read every five seconds until it is back.
+- With a host from before 2026.12.1 the timer of `show_extension` runs in Home Assistant. After a restart of Home Assistant the extension stays until you take it away.
+- If the host gets another address, use **Reconfigure** on the page of the integration, or add the host again with the new address. Devices and entities stay.
 - Speech and music replace what plays; the radio does not come back by itself.
 - A wall you add at the host appears by itself. The device of a wall you removed goes away.
 - **Download diagnostics** on the page of the integration gives a report for bug reports. It holds no addresses, names or titles.

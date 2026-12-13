@@ -2,6 +2,7 @@
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -10,15 +11,14 @@ from .common import EXTENSION, LIGHT, PLAYER, act, later, state
 from .host import HOST_ID, FakeHost
 from .test_media_player import FILM
 
-pytestmark = pytest.mark.usefixtures("_old")
-
 ASSIGN = "/api/layout/assign"
 REMOVE = "/api/canvas/Home%20Assistant/remove"
 
 
-@pytest.fixture(name="_old")
-def _old_fixture(host: FakeHost) -> None:
-    host.api = 0
+@pytest.fixture
+def host(aioclient_mock: AiohttpClientMocker) -> FakeHost:
+    """The old host."""
+    return FakeHost(aioclient_mock, api=0)
 
 
 async def test_reads_piece_by_piece(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
@@ -110,5 +110,3 @@ async def test_end_fails(hass: HomeAssistant, host: FakeHost, caplog: pytest.Log
     host.down = True
     await later(hass, minutes=31)
     assert "could not be ended" in caplog.text
-
-
