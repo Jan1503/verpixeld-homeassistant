@@ -86,7 +86,7 @@ The host can also announce its walls over MQTT (**Expose as HA device**). Both w
 
 ## Development
 
-`pytest` runs the integration in a real Home Assistant against a host that only pretends (`pip install -r requirements_test.txt`, Linux).
+`pytest` runs the integration in a real Home Assistant against a host that only pretends (`pip install -r requirements_test.txt`, Linux). The same runs on GitHub together with `hassfest`.
 
 ## License
 
