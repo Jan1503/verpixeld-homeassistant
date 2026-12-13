@@ -6,7 +6,11 @@ import logging
 DOMAIN = "verpixeld"
 LOGGER = logging.getLogger(__package__)
 
-STATE_INTERVAL = timedelta(seconds=5)
+# Without events, and as a safety net while they come.
+POLL_INTERVAL = timedelta(seconds=5)
+CHECK_INTERVAL = timedelta(seconds=30)
+# Seconds between two tries to get events from a wall.
+EVENTS_RETRY = 5.0
 LIBRARY_INTERVAL = timedelta(minutes=1)
 EXTENSIONS_INTERVAL = timedelta(minutes=10)
 

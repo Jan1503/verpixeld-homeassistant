@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import re
 from typing import Any
 
@@ -9,6 +11,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from yarl import URL
 
 ADDRESS = "https://host.test:5001"
+HOST_ID = "0123456789abcdef0123456789abcdef"
 
 type Json = dict[str, Any]
 
@@ -18,14 +21,32 @@ def ok(data: Any = None) -> Json:
     return {"success": True, "data": data}
 
 
+class EventStream(AiohttpClientMockResponse):
+    """An answer that does not end until the host says so."""
+
+    @property
+    def content(self) -> asyncio.StreamReader:
+        """What the test feeds it."""
+        return self.reader
+
+    reader: asyncio.StreamReader
+
+
 class FakeHost:
     """Its attributes may be changed while a test runs."""
 
-    def __init__(self, mocker: AiohttpClientMocker) -> None:
+    def __init__(self, mocker: AiohttpClientMocker, api: int = 1) -> None:
         self.down = False
         self.sent: list[tuple[str, Any]] = []
         # Path without the wall -> message of the refusal, or a status.
         self.refuse: dict[str, str | int] = {}
+        # 0 is a host from before hosts said who they are.
+        self.api = api
+        self.id = HOST_ID
+        self.show: Json | None = None
+        self.lists = "1"
+        self.sleep_until: str | None = None
+        self.events: list[asyncio.StreamReader] = []
         self.walls = [self.wall("hallway", "Hallway")]
         self.station = {"id": "s1", "name": "Jazz", "favicon": "https://radio.test/logo.png"}
         self.media: Json = {
@@ -79,7 +100,10 @@ class FakeHost:
         """Answer to a question."""
         match path:
             case "/api/walls":
-                return ok({"inContainer": True, "walls": self.walls})
+                host = {"host": {"id": self.id, "version": "2026.12.1", "api": self.api}} if self.api else {}
+                return ok({"inContainer": True, "walls": self.walls, **host})
+            case "/api/state" if self.api:
+                return ok(self.state())
             case "/api/media/status?lite=true":
                 return ok(self.media)
             case "/api/radio/now":
@@ -109,6 +133,51 @@ class FakeHost:
                 self.contents[body["canvasName"]] = body["extensionName"]
             case "/api/canvas/Home%20Assistant/remove":
                 self.contents.pop("Home Assistant")
+            case "/api/show":
+                kind = next((k for k in ("extension", "cameras", "image") if body and k in body), None)
+                self.show = {"kind": kind, "name": body.get("extension"), "title": body.get("title")} if kind else None
+
+    def state(self) -> Json:
+        """A wall in one piece, made from what older hosts say piece by piece."""
+        media, radio = self.media, self.media.get("isRadioPlaying")
+        state = "idle" if not media["isRunning"] else "paused" if media.get("isPaused") else "playing"
+        song = self.radio["streamTitle"] if radio else None
+        length = media.get("videoDuration")
+        return {
+            "light": {**self.walls[0]["light"], "nightActive": False},
+            "layout": "Evening",
+            "contents": [{"canvas": c, "extension": e} for c, e in self.contents.items()],
+            "show": self.show,
+            "media": {
+                "state": state,
+                "audio": bool(media.get("isAudioPlayback")),
+                "radio": bool(radio),
+                "station": {"id": "s1", "name": "Jazz"} if radio else None,
+                "title": (song or "Jazz") if radio else media.get("currentVideo"),
+                "artist": "Jazz" if song else None,
+                "album": None,
+                "duration": length or None,
+                "position": media.get("videoPosition") if length else None,
+                "positionAt": "2026-12-13T10:00:00.1234567Z" if length else None,
+                "seekable": bool(media.get("seekingSupported")),
+                "volume": media["volume"],
+                "muted": bool(media.get("isMuted")),
+                "picture": "1",
+            },
+            "sleepUntil": self.sleep_until,
+            "lists": self.lists,
+        }
+
+    def tell(self) -> None:
+        """Send the state to everybody who listens."""
+        for stream in self.events:
+            stream.feed_data(b"data: " + json.dumps(self.state()).encode() + b"\n\n")
+
+    def hang_up(self) -> None:
+        """The connections break."""
+        for stream in self.events:
+            stream.feed_eof()
+        self.events.clear()
 
     async def _answer(self, method: str, url: URL, data: Any) -> AiohttpClientMockResponse:
         if self.down:
@@ -126,6 +195,12 @@ class FakeHost:
             self.sent.append((path, data))
             self.change(path, data)
             return answer(json=ok())
+        if path == "/api/state/events" and self.api:
+            stream = EventStream(method, url)
+            stream.reader = asyncio.StreamReader()
+            self.events.append(stream.reader)
+            stream.reader.feed_data(b": hello\n\ndata: " + json.dumps(self.state()).encode() + b"\n\n")
+            return stream
         if path in ("/api/preview/frame", "/cover.jpg"):
             return answer(response=b"picture", headers={"Content-Type": "image/jpeg"})
         found = self.read(path)

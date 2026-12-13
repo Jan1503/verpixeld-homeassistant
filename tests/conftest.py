@@ -10,7 +10,8 @@ from custom_components.verpixeld.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
-from .host import ADDRESS, FakeHost
+from .common import settle
+from .host import ADDRESS, HOST_ID, FakeHost
 
 
 @pytest.fixture(autouse=True)
@@ -24,11 +25,17 @@ def host(aioclient_mock: AiohttpClientMocker) -> FakeHost:
     return FakeHost(aioclient_mock)
 
 
+@pytest.fixture(autouse=True)
+def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Listen again at once."""
+    monkeypatch.setattr("custom_components.verpixeld.const.EVENTS_RETRY", 0)
+
+
 @pytest.fixture
 def entry(hass: HomeAssistant, host: FakeHost) -> MockConfigEntry:
     """The host as it is remembered, not set up yet."""
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id="host.test:5001", data={"url": ADDRESS, "verify_ssl": False}, title="verpixeld"
+        domain=DOMAIN, unique_id=HOST_ID, data={"url": ADDRESS, "verify_ssl": False}, title="verpixeld"
     )
     entry.add_to_hass(hass)
     return entry
@@ -38,7 +45,7 @@ def entry(hass: HomeAssistant, host: FakeHost) -> MockConfigEntry:
 async def running(hass: HomeAssistant, entry: MockConfigEntry) -> AsyncGenerator[MockConfigEntry]:
     """The host set up, and taken down at the end."""
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await settle(hass)
     yield entry
     if entry.state is ConfigEntryState.LOADED:
         assert await hass.config_entries.async_unload(entry.entry_id)

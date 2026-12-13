@@ -67,7 +67,7 @@ class WallLight(WallEntity, LightEntity):
         """An extension over the layout, for a while or until further notice."""
         name = self.coordinator.find_extension(extension)
         async with self.telling():
-            await self.coordinator.shows.show(self.wall_id, name, options, duration)
+            await self.coordinator.shows.extension(self.wall_id, name, options, duration)
 
     async def async_hide_extension(self) -> None:
         """Back to the layout."""

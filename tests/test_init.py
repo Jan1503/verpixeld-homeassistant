@@ -8,7 +8,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
-from .common import LIGHT, PLAYER, later, state
+from .common import LAYOUT, LIGHT, PLAYER, later, settle, state
 from .host import FakeHost
 
 
@@ -30,6 +30,7 @@ async def test_no_host(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHo
 async def test_host_away_and_back(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
     """Unavailable while the host is away."""
     host.down = True
+    host.hang_up()
     await later(hass, minutes=1)
     assert state(hass, PLAYER).state == "unavailable"
     host.down = False
@@ -40,6 +41,7 @@ async def test_host_away_and_back(hass: HomeAssistant, running: MockConfigEntry,
 async def test_wall_restarts(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
     """Only the button to restart it stays."""
     host.walls[0]["state"] = "starting"
+    host.hang_up()
     await later(hass, minutes=1)
     assert state(hass, LIGHT).state == "unavailable"
     assert state(hass, "button.verpixeld_hallway_restart").state != "unavailable"
@@ -47,9 +49,44 @@ async def test_wall_restarts(hass: HomeAssistant, running: MockConfigEntry, host
 
 async def test_wall_refuses(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
     """A wall that runs but does not answer."""
-    host.refuse["/api/layout/current"] = "busy"
+    host.refuse["/api/state/events"] = 503
+    host.refuse["/api/state"] = "busy"
+    host.hang_up()
     await later(hass, minutes=1)
     assert state(hass, LIGHT).state == "unavailable"
+
+
+async def test_events(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
+    """Changes arrive without asking, also those of the lists."""
+    assert running.runtime_data.gets_events("hallway")
+    host.walls[0]["light"]["brightness"] = 80
+    host.layouts.append("Night")
+    host.lists = "2"
+    host.tell()
+    await settle(hass)
+    assert state(hass, LIGHT).attributes["brightness"] == 204
+    assert "Night" in state(hass, LAYOUT).attributes["options"]
+
+
+async def test_events_break(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
+    """Without events it asks, and listens again as soon as it can."""
+    host.refuse["/api/state/events"] = 503
+    host.hang_up()
+    host.walls[0]["light"]["brightness"] = 80
+    await later(hass, seconds=6)
+    assert not running.runtime_data.gets_events("hallway")
+    assert state(hass, LIGHT).attributes["brightness"] == 204
+    host.refuse.clear()
+    await later(hass, seconds=12)
+    assert running.runtime_data.gets_events("hallway")
+
+
+async def test_events_make_no_sense(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
+    """Something unexpected is not fatal."""
+    host.events[0].feed_data(b'data: {"light": 1}\n\n')
+    await settle(hass)
+    await later(hass, minutes=1)
+    assert state(hass, LIGHT).state == "on"
 
 
 async def test_walls_come_and_go(
@@ -76,7 +113,7 @@ async def test_lists_fail(hass: HomeAssistant, entry: MockConfigEntry, host: Fak
     """Without names for the lists the rest works."""
     host.refuse["/api/favorites"] = "broken"
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await settle(hass)
     assert state(hass, PLAYER).state == "playing"
     assert await hass.config_entries.async_unload(entry.entry_id)
 

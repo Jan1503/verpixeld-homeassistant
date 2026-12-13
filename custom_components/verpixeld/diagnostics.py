@@ -13,6 +13,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Verpixe
     """State of the host and its walls."""
     coordinator = entry.runtime_data
     return {
+        "host": {"version": coordinator.client.host.version, "api": coordinator.client.host.api},
         "last_update_success": coordinator.last_update_success,
         "stations": len(coordinator.stations),
         "extensions": len(coordinator.extensions),
@@ -34,7 +35,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Verpixe
                     "seekable": wall.media.seekable,
                     "volume": wall.media.volume,
                 },
+                "events": coordinator.gets_events(wall.id),
                 "extensions": sorted(wall.contents.values()),
+                "show": wall.show.kind if wall.show else None,
                 "layouts": len(coordinator.library(wall.id).layouts),
                 "favorites": len(coordinator.library(wall.id).favorites),
             }

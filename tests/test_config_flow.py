@@ -73,3 +73,28 @@ async def test_move_to_known(hass: HomeAssistant, running: MockConfigEntry) -> N
     flow = await other.start_reconfigure_flow(hass)
     done = await hass.config_entries.flow.async_configure(flow["flow_id"], {"url": ADDRESS, "verify_ssl": False})
     assert done["reason"] == "already_configured"
+
+
+async def test_move_to_another(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
+    """A known host does not turn into a different one."""
+    host.id = "f" * 32
+    flow = await running.start_reconfigure_flow(hass)
+    done = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"url": "https://moved.test:5001", "verify_ssl": False}
+    )
+    assert done["reason"] == "another_host"
+
+
+async def test_add_moved(hass: HomeAssistant, running: MockConfigEntry) -> None:
+    """Adding a known host at its new address moves the entry there."""
+    done = await add(hass, "https://moved.test:5001")
+    assert done["reason"] == "already_configured"
+    assert running.data["url"] == "https://moved.test:5001"
+
+
+async def test_old_host(hass: HomeAssistant, host: FakeHost) -> None:
+    """Without an id it is known by its address."""
+    host.api = 0
+    done = await add(hass, ADDRESS)
+    assert done["result"].unique_id == "host.test:5001"
+    assert await hass.config_entries.async_unload(done["result"].entry_id)

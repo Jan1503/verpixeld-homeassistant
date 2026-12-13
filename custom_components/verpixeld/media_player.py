@@ -145,8 +145,10 @@ class WallPlayer(WallEntity, MediaPlayerEntity):
 
     @property
     def media_image_hash(self) -> str | None:
-        """A new title means a new picture."""
-        return f"{self.media_title}|{self.source}" if self._media.state is not Playback.IDLE else None
+        """Says when to fetch the picture again."""
+        if self._media.state is Playback.IDLE:
+            return None
+        return self._media.picture or f"{self.media_title}|{self.source}"
 
     async def async_get_media_image(self) -> tuple[bytes | None, str | None]:
         """Cover, station logo or a picture from the film."""

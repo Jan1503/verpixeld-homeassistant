@@ -29,7 +29,9 @@ class WallSensorDescription(SensorEntityDescription):
 
 def _content(wall: Wall) -> str | None:
     """What is on display, each extension once."""
-    return wall.shown or ", ".join(dict.fromkeys(wall.contents.values()))[:255] or None
+    if show := wall.show:
+        return show.title or show.name or show.kind
+    return ", ".join(dict.fromkeys(wall.contents.values()))[:255] or None
 
 
 SENSORS = (

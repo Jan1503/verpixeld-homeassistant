@@ -7,37 +7,36 @@ from custom_components.verpixeld.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from .common import EXTENSION, LIGHT, act, later, state
+from .common import EXTENSION, LIGHT, act, settle, state
 from .host import FakeHost
 
-ASSIGN = "/api/layout/assign"
-REMOVE = "/api/canvas/Home%20Assistant/remove"
+SHOW = "/api/show"
 
 
 @pytest.mark.usefixtures("running")
 async def test_show_extension(hass: HomeAssistant, host: FakeHost) -> None:
-    """An extension gets a canvas over the whole wall and its options, for a while."""
+    """The host gets the options and when to end it."""
     options = {"FlameSpeed": 40}
     await act(hass, "verpixeld.show_extension", LIGHT, extension="fireplace ", duration="00:30:00", options=options)
-    canvas = host.told("/api/canvas/create")
-    assert (canvas["width"], canvas["height"], canvas["zOrder"]) == (384, 192, 335)
-    assert host.told(ASSIGN) == {"canvasName": "Home Assistant", "extensionName": "Fireplace", "config": options}
-    await later(hass, minutes=1)
+    assert host.told(SHOW) == {"extension": "Fireplace", "config": options, "seconds": 1800}
+    host.tell()
+    await settle(hass)
     assert state(hass, EXTENSION).state == "Fireplace"
-    assert REMOVE not in host.paths()
-    await later(hass, minutes=31)
-    assert REMOVE in host.paths()
+    assert state(hass, "sensor.verpixeld_hallway_content").state == "Fireplace"
+    await act(hass, "verpixeld.hide_extension", LIGHT)
+    assert host.paths() == [SHOW, SHOW]
+    host.tell()
+    await settle(hass)
+    assert state(hass, EXTENSION).state == "off"
 
 
 @pytest.mark.usefixtures("running")
-async def test_hide_extension(hass: HomeAssistant, host: FakeHost) -> None:
-    """By hand, and only when there is something to hide."""
-    await act(hass, "verpixeld.hide_extension", LIGHT)
-    assert REMOVE not in host.paths()
+async def test_select_extension(hass: HomeAssistant, host: FakeHost) -> None:
+    """The same from the list."""
     await act(hass, "select.select_option", EXTENSION, option="Aquarium")
-    assert host.told(ASSIGN)["extensionName"] == "Aquarium"
+    assert host.told(SHOW) == {"extension": "Aquarium"}
     await act(hass, "select.select_option", EXTENSION, option="off")
-    assert REMOVE in host.paths()
+    assert host.told(SHOW) is None
 
 
 @pytest.mark.usefixtures("running")
@@ -45,26 +44,9 @@ async def test_show_extension_fails(hass: HomeAssistant, host: FakeHost) -> None
     """Unknown to the host, or refused by it."""
     with pytest.raises(ServiceValidationError):
         await act(hass, "verpixeld.show_extension", LIGHT, extension="Nothing")
-    host.refuse[ASSIGN] = "broken"
+    host.refuse[SHOW] = "broken"
     with pytest.raises(HomeAssistantError):
         await act(hass, "verpixeld.show_extension", LIGHT, extension="Fireplace")
-
-
-async def test_unload_forgets_end(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
-    """Nothing fires after the entry is gone."""
-    await act(hass, "verpixeld.show_extension", LIGHT, extension="Fireplace", duration="00:30:00")
-    assert await hass.config_entries.async_unload(running.entry_id)
-    await later(hass, minutes=31)
-    assert REMOVE not in host.paths()
-
-
-@pytest.mark.usefixtures("running")
-async def test_end_fails(hass: HomeAssistant, host: FakeHost, caplog: pytest.LogCaptureFixture) -> None:
-    """The host is away when the time is up."""
-    await act(hass, "verpixeld.show_extension", LIGHT, extension="Fireplace", duration="00:30:00")
-    host.down = True
-    await later(hass, minutes=31)
-    assert "could not be ended" in caplog.text
 
 
 @pytest.mark.usefixtures("running")

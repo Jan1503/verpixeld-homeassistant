@@ -1,12 +1,15 @@
 """Everything but the player."""
 
+from datetime import timedelta
+
 import pytest
 
 from homeassistant.components.camera import async_get_image
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 
-from .common import EXTENSION, LAYOUT, LIGHT, act, state
+from .common import EXTENSION, LAYOUT, LIGHT, act, settle, state
 from .host import FakeHost
 
 pytestmark = pytest.mark.usefixtures("running")
@@ -22,6 +25,14 @@ async def test_states(hass: HomeAssistant) -> None:
     assert state(hass, EXTENSION).attributes["options"] == ["off", "Aquarium", "Fireplace"]
     assert state(hass, "sensor.verpixeld_hallway_content").state == "Analog Clock"
     assert state(hass, "switch.verpixeld_hallway_night_mode_schedule").state == "off"
+    assert state(hass, "number.verpixeld_hallway_sleep_timer").state == "0"
+
+
+async def test_sleep_timer(hass: HomeAssistant, host: FakeHost) -> None:
+    """Minutes until then."""
+    host.sleep_until = (dt_util.utcnow() + timedelta(minutes=11, seconds=30)).isoformat()
+    host.tell()
+    await settle(hass)
     assert state(hass, "number.verpixeld_hallway_sleep_timer").state == "12"
 
 

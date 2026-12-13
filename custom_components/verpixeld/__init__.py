@@ -40,7 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: VerpixeldConfigEntry) ->
     coordinator = VerpixeldCoordinator(hass, entry, VerpixeldClient(session, entry.data[CONF_URL]))
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
-    entry.async_on_unload(coordinator.shows.close)
+    entry.async_on_unload(coordinator.old_shows.close)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

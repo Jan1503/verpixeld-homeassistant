@@ -32,7 +32,8 @@
     },
     "abort": {
       "already_configured": "This host is already set up.",
-      "reconfigure_successful": "The address was changed."
+      "reconfigure_successful": "The address was changed.",
+      "another_host": "This is another host. Add it as a new one."
     }
   },
   "entity": {

@@ -13,7 +13,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
-from .common import PLAYER, act, later, state
+from .common import PLAYER, act, settle, state
 from .host import FakeHost
 
 pytestmark = pytest.mark.usefixtures("running")
@@ -23,7 +23,7 @@ FILM = {
     "isPaused": False,
     "isAudioPlayback": False,
     "isRadioPlaying": False,
-    "currentVideo": "/media/films/Metropolis.mkv",
+    "currentVideo": "Metropolis.mkv",
     "videoDuration": 9000.4,
     "videoPosition": 60.9,
     "seekingSupported": True,
@@ -46,7 +46,8 @@ async def test_radio(hass: HomeAssistant, host: FakeHost) -> None:
     assert player.attributes["source"] == "Jazz"
     assert player.attributes["source_list"] == ["Jazz"]
     host.radio["streamTitle"] = None
-    await later(hass, minutes=1)
+    host.tell()
+    await settle(hass)
     assert state(hass, PLAYER).attributes["media_title"] == "Jazz"
     for action, path in (
         ("media_next_track", "/api/radio/next"),
@@ -61,7 +62,8 @@ async def test_radio(hass: HomeAssistant, host: FakeHost) -> None:
 async def test_film(hass: HomeAssistant, host: FakeHost) -> None:
     """Has a length and can be wound."""
     host.media = FILM
-    await later(hass, minutes=1)
+    host.tell()
+    await settle(hass)
     player = state(hass, PLAYER)
     assert player.attributes["media_title"] == "Metropolis.mkv"
     assert player.attributes["media_content_type"] == "video"
@@ -76,12 +78,14 @@ async def test_play(hass: HomeAssistant, host: FakeHost) -> None:
     await act(hass, "media_player.media_play", PLAYER)
     assert host.paths() == []
     host.media = FILM | {"isPaused": True}
-    await later(hass, minutes=1)
+    host.tell()
+    await settle(hass)
     assert state(hass, PLAYER).state == "paused"
     await act(hass, "media_player.media_play", PLAYER)
     await act(hass, "media_player.media_pause", PLAYER)
     host.media = {"isRunning": False, "volume": 40}
-    await later(hass, minutes=2)
+    host.tell()
+    await settle(hass)
     assert state(hass, PLAYER).state == "idle"
     await act(hass, "media_player.media_play", PLAYER)
     assert host.paths() == ["/api/media/pause", "/api/media/replay"]

@@ -35,6 +35,7 @@ class WallEntity(CoordinatorEntity[VerpixeldCoordinator]):
             name=f"verpixeld {wall.name}",
             manufacturer="verpixeld",
             model=f"LED wall {wall.width} x {wall.height}" if wall.width else "LED wall",
+            sw_version=coordinator.client.host.version,
             configuration_url=coordinator.client.wall_url(wall_id),
         )
 
@@ -58,7 +59,7 @@ class WallEntity(CoordinatorEntity[VerpixeldCoordinator]):
         except VerpixeldError as err:
             raise refusal(err) from err
         finally:
-            await self.coordinator.async_request_refresh()
+            await self.coordinator.async_told(self.wall_id)
 
     async def tell(self, path: str, body: Json | None = None, **options: Any) -> None:
         """Change something on this wall."""

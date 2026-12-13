@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import probatio as vol
@@ -28,6 +29,15 @@ def _form(values: dict[str, Any]) -> vol.Schema:
     )
 
 
+def _key(client: VerpixeldClient) -> str:
+    """What the host is known by: its id, or its address if it is too old to have one."""
+    return client.host.id or URL(client.url).authority
+
+
+def _is_host_id(key: str | None) -> bool:
+    return bool(key and re.fullmatch("[0-9a-f]{32}", key))
+
+
 class VerpixeldConfigFlow(ConfigFlow, domain=DOMAIN):
     """Asks for the address of the host."""
 
@@ -45,24 +55,30 @@ class VerpixeldConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             values = user_input
-            url, error = await self._check(user_input)
-            if url is None:
+            client, error = await self._check(user_input)
+            if client is None:
                 errors["base"] = error
             else:
-                data = {**user_input, CONF_URL: url}
-                key = URL(url).authority
+                data = {**user_input, CONF_URL: client.url}
                 if step == "reconfigure":
-                    entry = self._get_reconfigure_entry()
-                    if any(e.unique_id == key and e.entry_id != entry.entry_id for e in self._async_current_entries()):
-                        return self.async_abort(reason="already_configured")
-                    return self.async_update_reload_and_abort(entry, unique_id=key, data=data)
-                await self.async_set_unique_id(key)
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(title=f"verpixeld ({URL(url).host})", data=data)
+                    return await self._move(client, data)
+                await self.async_set_unique_id(_key(client))
+                self._abort_if_unique_id_configured(updates=data)
+                # Set up before hosts had an id, and not asked since.
+                self._async_abort_entries_match({CONF_URL: client.url})
+                return self.async_create_entry(title=f"verpixeld ({URL(client.url).host})", data=data)
         return self.async_show_form(step_id=step, data_schema=_form(values), errors=errors)
 
-    async def _check(self, user_input: dict[str, Any]) -> tuple[str | None, str]:
-        """The address to keep, or what is wrong with it."""
+    async def _move(self, client: VerpixeldClient, data: dict[str, Any]) -> ConfigFlowResult:
+        entry, key = self._get_reconfigure_entry(), _key(client)
+        if any(e.unique_id == key and e.entry_id != entry.entry_id for e in self._async_current_entries()):
+            return self.async_abort(reason="already_configured")
+        if _is_host_id(entry.unique_id) and entry.unique_id != key:
+            return self.async_abort(reason="another_host")
+        return self.async_update_reload_and_abort(entry, unique_id=key, data=data)
+
+    async def _check(self, user_input: dict[str, Any]) -> tuple[VerpixeldClient | None, str]:
+        """The host with the address to keep, or what is wrong with it."""
         text = user_input[CONF_URL].strip()
         try:
             url = URL(text if "://" in text else f"https://{text}")
@@ -80,4 +96,4 @@ class VerpixeldConfigFlow(ConfigFlow, domain=DOMAIN):
         except VerpixeldError as err:
             LOGGER.debug("%s: %s", text, err)
             return None, "unknown"
-        return client.url, ""
+        return client, ""

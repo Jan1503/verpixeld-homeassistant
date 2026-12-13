@@ -1,8 +1,10 @@
-"""Reads the state of all walls of one host."""
+"""Keeps the state of all walls of one host: events while they come, questions otherwise."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
+import time
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -12,9 +14,11 @@ from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from . import const
 from .api import VerpixeldClient, VerpixeldError
-from .const import DOMAIN, EXTENSIONS_INTERVAL, LIBRARY_INTERVAL, LOGGER, STATE_INTERVAL
-from .models import Choice, Library, Wall
+from .const import CHECK_INTERVAL, DOMAIN, EXTENSIONS_INTERVAL, LIBRARY_INTERVAL, LOGGER, POLL_INTERVAL
+from .models import Choice, Json, Library, Wall
+from .old_host import OldShows, read_wall
 from .show import Shows
 
 type VerpixeldConfigEntry = ConfigEntry[VerpixeldCoordinator]
@@ -36,18 +40,27 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
             LOGGER,
             config_entry=entry,
             name=DOMAIN,
-            update_interval=STATE_INTERVAL,
+            update_interval=POLL_INTERVAL,
             always_update=False,
             # After a command: soon, but only once while a slider moves.
             request_refresh_debouncer=Debouncer(hass, LOGGER, cooldown=0.4, immediate=False),
         )
         self.client = client
-        self.shows = Shows(hass, client, lambda wall: self.data[wall], self.async_request_refresh)
+        self.old_shows = OldShows(hass, client, lambda wall: self.data[wall], self.async_request_refresh)
+        self.shows = Shows(client, self.old_shows)
         self.stations: tuple[Choice, ...] = ()
         self.extensions: tuple[str, ...] = ()
+        # Walls as in the list of the host, and the state each one last sent with the time of its arrival.
+        self._listed: dict[str, Wall] = {}
+        self._events: dict[str, tuple[Json, datetime]] = {}
+        self._streams: dict[str, asyncio.Task[None]] = {}
+        self._tried: dict[str, float] = {}
         self._libraries: dict[str, Library] = {}
+        self._library_marks: dict[str, str | None] = {}
         self._library_at: datetime | None = None
         self._extensions_at: datetime | None = None
+
+    # What entities ask
 
     def library(self, wall: str) -> Library:
         """Layouts and favorites of a wall."""
@@ -64,36 +77,77 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
             translation_placeholders={"name": name, "known": ", ".join(self.extensions)},
         )
 
+    def gets_events(self, wall: str) -> bool:
+        """The wall tells its changes by itself."""
+        return wall in self._events
+
+    async def async_told(self, wall: str) -> None:
+        """A wall was told something. Its events say what came of it, otherwise look."""
+        if wall not in self._events:
+            await self.async_request_refresh()
+
+    # Questions
+
     async def _async_update_data(self) -> dict[str, Wall]:
         try:
-            walls = await self.client.walls()
+            infos = await self.client.walls()
+            walls = {wall.id: wall for wall in await asyncio.gather(*(self._read(info) for info in infos))}
         except VerpixeldError as err:
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="no_answer",
                 translation_placeholders={"url": self.client.url, "reason": str(err)},
             ) from err
-        await self._read_library([wall.id for wall in walls.values() if wall.online])
+        self._remember_host()
         self._remove_gone(walls)
+        online = [wall for wall in walls.values() if wall.online]
+        await self._read_library(online)
+        if self.client.host.api:
+            for wall in online:
+                self._follow(wall.id)
+        self.update_interval = CHECK_INTERVAL if all(wall.id in self._events for wall in online) else POLL_INTERVAL
         return walls
 
-    async def _read_library(self, walls: list[str]) -> None:
-        """Names for the lists. An old list is better than none, so failures only wait for the next round."""
-        if not walls:
-            return
+    async def _read(self, info: Json) -> Wall:
+        listed = self._listed[info["id"]] = Wall.parse(info)
+        # A wall that is starting has no status yet.
+        if info.get("state") != "running" or not info.get("light"):
+            return listed
         now = dt_util.utcnow()
-        if self._library_at and now - self._library_at < LIBRARY_INTERVAL and all(w in self._libraries for w in walls):
-            return
         try:
-            for wall in walls:
-                self._libraries[wall] = await self.client.library(wall)
-            self.stations = await self.client.stations()
-            if not self._extensions_at or now - self._extensions_at >= EXTENSIONS_INTERVAL:
-                self.extensions = await self.client.extensions(walls[0])
+            if not self.client.host.api:
+                return await read_wall(self.client, listed)
+            state, at = self._events.get(listed.id) or (await self.client.state(listed.id), now)
+            return listed.with_state(state, at, now)
+        except (VerpixeldError, KeyError, TypeError, ValueError) as err:
+            LOGGER.debug("%s: %s", listed.name, err)
+            return listed
+
+    async def _read_library(self, walls: list[Wall]) -> None:
+        """Names for the lists. An old list is better than none, so failures only wait for the next round."""
+        now = dt_util.utcnow()
+        aged = self._library_at is None or now - self._library_at >= LIBRARY_INTERVAL
+        stale = [w for w in walls if self._library_marks.get(w.id, "") != w.lists or (w.lists is None and aged)]
+        try:
+            for wall in stale:
+                self._libraries[wall.id] = await self.client.library(wall.id)
+                self._library_marks[wall.id] = wall.lists
+            if stale:
+                self.stations = await self.client.stations()
+                self._library_at = now
+            if walls and (not self._extensions_at or now - self._extensions_at >= EXTENSIONS_INTERVAL):
+                self.extensions = await self.client.extensions(walls[0].id)
                 self._extensions_at = now
-            self._library_at = now
         except (VerpixeldError, KeyError, TypeError, AttributeError) as err:
             LOGGER.debug("Lists: %s", err)
+
+    def _remember_host(self) -> None:
+        """The host is known by its own id, so it may get another address. Older ones are known by that."""
+        entry, known = self.config_entry, self.client.host.id
+        if known is None or entry.unique_id == known:
+            return
+        if not self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, known):
+            self.hass.config_entries.async_update_entry(entry, unique_id=known)
 
     def _remove_gone(self, walls: dict[str, Wall]) -> None:
         """Devices of walls that were removed at the host."""
@@ -102,3 +156,36 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
         for device in dr.async_entries_for_config_entry(registry, self.config_entry.entry_id):
             if not device.identifiers & keep:
                 registry.async_remove_device(device.id)
+
+    # Events
+
+    def _follow(self, wall: str) -> None:
+        """Listen to a wall, unless somebody does or just tried."""
+        now = time.monotonic()
+        if wall in self._streams or now - self._tried.get(wall, -const.EVENTS_RETRY) < const.EVENTS_RETRY:
+            return
+        self._tried[wall] = now
+        self._streams[wall] = self.config_entry.async_create_background_task(
+            self.hass, self._listen(wall), f"events of {wall}", eager_start=False
+        )
+
+    async def _listen(self, wall: str) -> None:
+        try:
+            async for state in self.client.events(wall):
+                now = dt_util.utcnow()
+                try:
+                    current = self._listed[wall].with_state(state, now, now)
+                except (KeyError, TypeError, ValueError) as err:
+                    LOGGER.debug("%s: unexpected state: %s", wall, err)
+                    break
+                self._events[wall] = (state, now)
+                await self._read_library([current])
+                self.async_set_updated_data({**self.data, wall: current})
+        except VerpixeldError as err:
+            LOGGER.debug("%s: events ended: %s", wall, err)
+        finally:
+            self._events.pop(wall, None)
+            self._streams.pop(wall, None)
+        # The wall restarts, or the host is away: find out, and ask more often until events come again.
+        self.update_interval = POLL_INTERVAL
+        await self.async_request_refresh()

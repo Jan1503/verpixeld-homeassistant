@@ -1,5 +1,6 @@
 """Short ways to do what most tests do."""
 
+import asyncio
 from datetime import timedelta
 from typing import Any
 
@@ -25,10 +26,17 @@ async def act(hass: HomeAssistant, action: str, entity_id: str, **data: Any) -> 
     """Run an action on an entity."""
     domain, _, name = action.partition(".")
     await hass.services.async_call(domain, name, {"entity_id": entity_id, **data}, blocking=True)
-    await hass.async_block_till_done()
+    await settle(hass)
 
 
 async def later(hass: HomeAssistant, **time: float) -> None:
     """Let time pass, counted from the start of the test."""
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(**time))
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await settle(hass)
+
+
+async def settle(hass: HomeAssistant) -> None:
+    """Let everything run that can. Who listens to events never ends, so this does not wait for it."""
+    for _ in range(50):
+        await asyncio.sleep(0)
+    await hass.async_block_till_done()
