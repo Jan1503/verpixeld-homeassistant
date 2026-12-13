@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from homeassistant.components.media_player import BrowseError
 from homeassistant.components.media_source import PlayMedia
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -136,7 +137,8 @@ async def test_browse(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -
     assert (station["title"], station["thumbnail"]) == ("Jazz", "https://radio.test/logo.png")
     favorites = await browse("verpixeld:favorites")
     assert [(x["title"], x["media_class"]) for x in favorites] == [("Film", "video"), ("Song", "music")]
-    assert isinstance(await browse("media-source://media_source"), list)
+    with patch("custom_components.verpixeld.browse.media_source.async_browse_media", side_effect=BrowseError):
+        assert len(await browse()) == 2
 
 
 async def test_picture(hass: HomeAssistant, host: FakeHost) -> None:

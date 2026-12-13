@@ -59,7 +59,7 @@ async def test_walls_come_and_go(
     host.walls.append(host.wall("studio", "Studio"))
     await later(hass, minutes=1)
     assert state(hass, "light.verpixeld_studio").state == "on"
-    device = device_registry.async_get_device({(DOMAIN, f"{running.entry_id}_studio")})
+    device = device_registry.async_get_device_by_identifier((DOMAIN, f"{running.entry_id}_studio"), running.entry_id)
     assert device
     assert device.model == "LED wall 384 x 192"
     assert device.configuration_url == "https://host.test:5001/wall/studio/"

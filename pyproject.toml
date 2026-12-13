@@ -1,6 +1,6 @@
 [tool.ruff]
 line-length = 120
-target-version = "py314"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["ASYNC", "B", "E", "F", "I", "PT", "RUF", "SIM", "UP", "W"]
@@ -22,8 +22,8 @@ follow_imports = "silent"
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["voluptuous.*"]
-ignore_missing_imports = true
+module = ["homeassistant.*"]
+implicit_reexport = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -48,9 +48,7 @@ def _playable(item: BrowseMedia) -> bool:
     return item.media_content_type.startswith(("audio/", "video/"))
 
 
-def _folder(
-    title: str, key: str, children_class: MediaClass, children: list[BrowseMedia] | None = None
-) -> BrowseMedia:
+def _folder(title: str, key: str, children_class: MediaClass, children: list[BrowseMedia] | None = None) -> BrowseMedia:
     return BrowseMedia(
         media_class=MediaClass.DIRECTORY,
         media_content_id=key,

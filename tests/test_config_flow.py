@@ -35,7 +35,7 @@ async def test_add(hass: HomeAssistant, host: FakeHost) -> None:
     [
         ("ftp://host.test", None, "invalid_url"),
         ("https://host.test:abc", None, "invalid_url"),
-        ("host.test", "broken", "cannot_connect"),
+        ("host.test", "broken", "unknown"),
         ("host.test", "down", "cannot_connect"),
     ],
 )

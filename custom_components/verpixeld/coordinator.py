@@ -101,4 +101,4 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
         keep = {(DOMAIN, device_key(self.config_entry, wall)) for wall in walls}
         for device in dr.async_entries_for_config_entry(registry, self.config_entry.entry_id):
             if not device.identifiers & keep:
-                registry.async_update_device(device.id, remove_config_entry_id=self.config_entry.entry_id)
+                registry.async_remove_device(device.id)
