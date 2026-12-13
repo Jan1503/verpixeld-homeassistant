@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .alarms import async_set_alarm
 from .api import part
 from .const import DOMAIN
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
@@ -120,6 +121,12 @@ class WallLight(WallEntity, LightEntity):
                 translation_placeholders={"running": ", ".join(name for _, name in running) or "-"},
             )
         return found[0]
+
+    async def async_set_alarm(self, **alarm: Any) -> None:
+        """An alarm of the radio alarm clock."""
+        self.needs(2)
+        async with self.telling():
+            await async_set_alarm(self.coordinator, self.wall_id, **alarm)
 
     async def async_show_message(
         self, message: str, title: str | None = None, severity: str = "info", duration: timedelta | None = None

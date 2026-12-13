@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 from . import const
 from .api import VerpixeldClient, VerpixeldError
 from .const import CHECK_INTERVAL, DOMAIN, EXTENSIONS_INTERVAL, LIBRARY_INTERVAL, LOGGER, POLL_INTERVAL
-from .models import Choice, Extension, Json, Library, Wall
+from .models import Choice, Extension, Host, Json, Library, Wall
 from .old_host import OldShows, read_wall
 from .presets import Preset, presets_of
 from .show import Shows
@@ -60,6 +60,7 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
         self._library_marks: dict[str, str | None] = {}
         self._library_at: datetime | None = None
         self._extensions_at: datetime | None = None
+        self._host: Host | None = None
 
     # What entities ask
 
@@ -88,6 +89,10 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
             translation_key="unknown_extension",
             translation_placeholders={"name": name, "known": ", ".join(self.shows_by_name)},
         )
+
+    def can(self, api: int) -> bool:
+        """The host is new enough."""
+        return self.client.host.api >= api
 
     def gets_events(self, wall: str) -> bool:
         """The wall tells its changes by itself."""
@@ -155,7 +160,11 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
 
     def _remember_host(self) -> None:
         """The host is known by its own id, so it may get another address. Older ones are known by that."""
-        entry, known = self.config_entry, self.client.host.id
+        entry, host = self.config_entry, self.client.host
+        if self._host and (self._host.version, self._host.api) != (host.version, host.api):
+            # It was updated and may offer more than there are entities for.
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        self._host, known = host, host.id
         if known is None or entry.unique_id == known:
             return
         if not self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, known):

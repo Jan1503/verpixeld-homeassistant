@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -24,7 +25,9 @@ from .models import Wall
 class WallSensorDescription(SensorEntityDescription):
     """A sensor and where its value comes from."""
 
-    value: Callable[[Wall], str | float | None]
+    value: Callable[[Wall], str | float | datetime | None]
+    # What the host has to know.
+    api: int = 0
 
 
 def _content(wall: Wall) -> str | None:
@@ -36,6 +39,13 @@ def _content(wall: Wall) -> str | None:
 
 SENSORS = (
     WallSensorDescription(key="content", translation_key="content", value=_content),
+    WallSensorDescription(
+        key="next_alarm",
+        translation_key="next_alarm",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value=lambda wall: wall.alarm.next,
+        api=2,
+    ),
     WallSensorDescription(
         key="frame_rate",
         translation_key="frame_rate",
@@ -66,7 +76,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Sensors of every wall."""
-    add_walls(entry, async_add_entities, lambda c, wall: [WallSensor(c, wall, d) for d in SENSORS])
+    add_walls(entry, async_add_entities, lambda c, wall: [WallSensor(c, wall, d) for d in SENSORS if c.can(d.api)])
 
 
 class WallSensor(WallEntity, SensorEntity):
@@ -79,6 +89,6 @@ class WallSensor(WallEntity, SensorEntity):
         self.entity_description = description
 
     @property
-    def native_value(self) -> str | float | None:
+    def native_value(self) -> str | float | datetime | None:
         """Value as last read."""
         return self.entity_description.value(self.wall)

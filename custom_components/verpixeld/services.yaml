@@ -82,6 +82,55 @@ call_method:
       example: "[1]"
       selector:
         object:
+set_alarm:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    time:
+      required: true
+      example: "06:30:00"
+      selector:
+        time:
+    days:
+      example: '["mon", "tue"]'
+      selector:
+        select:
+          multiple: true
+          translation_key: days
+          options:
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+            - sat
+            - sun
+    station:
+      example: Jazz
+      selector:
+        text:
+    volume:
+      example: 40
+      selector:
+        number:
+          min: 5
+          max: 100
+          unit_of_measurement: "%"
+    fade:
+      example: "00:05:00"
+      selector:
+        duration:
+    name:
+      default: Home Assistant
+      example: Work
+      selector:
+        text:
+    enabled:
+      default: true
+      selector:
+        boolean:
 show_message:
   target:
     entity:

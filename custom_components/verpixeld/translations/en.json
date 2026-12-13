@@ -37,14 +37,37 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "night": {
+        "name": "Night"
+      }
+    },
     "button": {
       "remember_song": {
         "name": "Remember song"
+      },
+      "stop_alarm": {
+        "name": "Stop alarm"
       }
     },
     "camera": {
       "live": {
         "name": "Live picture"
+      }
+    },
+    "event": {
+      "alarm": {
+        "name": "Alarm rings",
+        "state_attributes": {
+          "alarm": {
+            "name": "Alarm"
+          },
+          "event_type": {
+            "state": {
+              "ringing": "rings"
+            }
+          }
+        }
       }
     },
     "media_player": {
@@ -82,11 +105,20 @@
       },
       "memory": {
         "name": "Memory"
+      },
+      "next_alarm": {
+        "name": "Next alarm"
       }
     },
     "switch": {
       "night_mode": {
         "name": "Night mode schedule"
+      },
+      "alarm": {
+        "name": "Alarm"
+      },
+      "spectrum": {
+        "name": "Spectrum"
       }
     }
   },
@@ -107,6 +139,17 @@
         "presets": "Presets",
         "extensions": "Extensions",
         "layouts": "Layouts"
+      }
+    },
+    "days": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
       }
     }
   },
@@ -206,6 +249,40 @@
         "arguments": {
           "name": "Arguments",
           "description": "List of the values the method needs."
+        }
+      }
+    },
+    "set_alarm": {
+      "name": "Set an alarm",
+      "description": "Changes the alarm with this name, or adds it. What is left out stays as it is.",
+      "fields": {
+        "time": {
+          "name": "Time",
+          "description": "When it rings, in the time of the host."
+        },
+        "days": {
+          "name": "Days",
+          "description": "On which days. A new alarm without days rings once."
+        },
+        "station": {
+          "name": "Station",
+          "description": "Name of a saved radio station. A new alarm plays the last one if left out."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "How loud it is in the end."
+        },
+        "fade": {
+          "name": "Fade in",
+          "description": "How long it takes to get loud, in whole minutes."
+        },
+        "name": {
+          "name": "Name",
+          "description": "It has this name in the web interface too."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Switched off it is kept, but does not ring."
         }
       }
     }

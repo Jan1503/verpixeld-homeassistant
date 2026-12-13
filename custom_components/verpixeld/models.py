@@ -168,6 +168,40 @@ class Show:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Alarm:
+    """The radio alarm clock of a wall, all its alarms together."""
+
+    on: bool = False
+    next: datetime | None = None
+    # When one rang last, and its name.
+    rang_at: datetime | None = None
+    rang: str | None = None
+
+    @classmethod
+    def parse(cls, data: Json) -> Alarm:
+        """From the state of a wall."""
+        return cls(
+            on=bool(data.get("on")),
+            next=_time(data.get("next")),
+            rang_at=_time(data.get("rangAt")),
+            rang=data.get("rangLabel"),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Spectrum:
+    """Levels of the music on the wall. They come from an audio panel."""
+
+    available: bool = False
+    on: bool = False
+
+    @classmethod
+    def parse(cls, data: Json) -> Spectrum:
+        """From the state of a wall."""
+        return cls(available=bool(data.get("available")), on=bool(data.get("on")))
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Wall:
     """One wall as last seen."""
 
@@ -184,6 +218,8 @@ class Wall:
     contents: Mapping[str, str] = field(default_factory=dict)
     show: Show | None = None
     sleep_minutes: int = 0
+    alarm: Alarm = field(default_factory=Alarm)
+    spectrum: Spectrum = field(default_factory=Spectrum)
     # Changes when something in the library does.
     lists: str | None = None
 
@@ -212,6 +248,8 @@ class Wall:
             contents={c["canvas"]: c["extension"] for c in state["contents"] if c.get("extension")},
             show=Show.parse(state.get("show")),
             sleep_minutes=max(0, ceil((until - now).total_seconds() / 60)) if until else 0,
+            alarm=Alarm.parse(state.get("alarm") or {}),
+            spectrum=Spectrum.parse(state.get("spectrum") or {}),
             lists=state.get("lists"),
         )
 

@@ -72,6 +72,10 @@ class FakeHost:
         self.id = HOST_ID
         self.show: Json | None = None
         self.lists = "1"
+        self.version = "2026.12.1"
+        self.alarm: Json = {"on": True, "next": "2030-01-02T05:30:00Z", "ringing": False, "rangAt": None}
+        self.alarms = [{"id": "a1", "label": "Work", "enabled": True, "hour": 6, "minute": 0, "days": 31, "volume": 30}]
+        self.spectrum = {"available": True, "on": False}
         self.sleep_until: str | None = None
         self.events: list[asyncio.StreamReader] = []
         self.walls = [self.wall("hallway", "Hallway")]
@@ -130,7 +134,7 @@ class FakeHost:
         """Answer to a question."""
         match path:
             case "/api/walls":
-                host = {"host": {"id": self.id, "version": "2026.12.1", "api": self.api}} if self.api else {}
+                host = {"host": {"id": self.id, "version": self.version, "api": self.api}} if self.api else {}
                 return ok({"inContainer": True, "walls": self.walls, **host})
             case "/api/state" if self.api:
                 return ok(self.state())
@@ -148,6 +152,8 @@ class FakeHost:
                 return {"success": True, "favorites": self.favorites}
             case "/api/extensions/available":
                 return ok(EXTENSIONS)
+            case "/api/alarms":
+                return {"success": True, "alarms": self.alarms}
             case "/api/songs":
                 return {"success": True, "current": None, "saved": [{"title": s} for s in self.songs]}
             case "/api/canvas/stack":
@@ -201,6 +207,8 @@ class FakeHost:
                 "announces": self.announces,
             },
             "sleepUntil": self.sleep_until,
+            "alarm": self.alarm,
+            "spectrum": self.spectrum,
             "lists": self.lists,
         }
 

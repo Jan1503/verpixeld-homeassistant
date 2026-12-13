@@ -10,6 +10,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_platform_entity_service
 from homeassistant.helpers.typing import VolDictType
 
+from .alarms import DAYS, DEFAULT_NAME
 from .const import DOMAIN
 
 SEVERITIES = ["info", "success", "warning", "error"]
@@ -38,6 +39,15 @@ ACTIONS: dict[str, VolDictType | None] = {
         vol.Required("method"): cv.string,
         vol.Optional("extension"): cv.string,
         vol.Optional("arguments"): cv.ensure_list,
+    },
+    "set_alarm": {
+        vol.Required("time"): cv.time,
+        vol.Optional("name", default=DEFAULT_NAME): cv.string,
+        vol.Optional("enabled", default=True): cv.boolean,
+        vol.Optional("days"): vol.All(cv.ensure_list, [vol.In(DAYS)]),
+        vol.Optional("station"): cv.string,
+        vol.Optional("volume"): vol.All(vol.Coerce(int), vol.Range(min=5, max=100)),
+        vol.Optional("fade"): cv.positive_time_period,
     },
     "show_message": {
         vol.Required("message"): cv.string,

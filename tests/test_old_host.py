@@ -7,7 +7,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from .common import EXTENSION, LIGHT, PLAYER, act, later, state
+from .common import EXTENSION, LIGHT, PLAYER, act, later, settle, state
 from .host import HOST_ID, FakeHost
 from .test_media_player import FILM
 
@@ -46,6 +46,7 @@ async def test_needs_update(hass: HomeAssistant, host: FakeHost) -> None:
         ("show_camera", {"camera": "camera.door"}),
         ("show_image", {"image": "https://files.test/a.jpg"}),
         ("show_message", {"message": "Hello", "duration": 60}),
+        ("set_alarm", {"time": "06:30"}),
     ):
         with pytest.raises(HomeAssistantError):
             await act(hass, f"verpixeld.{action}", LIGHT, **data)
@@ -66,8 +67,11 @@ async def test_update_makes_it_known(hass: HomeAssistant, entry: MockConfigEntry
     hass.config_entries.async_update_entry(entry, unique_id="host.test:5001")
     await later(hass, minutes=1)
     assert entry.unique_id == "host.test:5001"
-    host.api = 1
+    assert hass.states.get("switch.verpixeld_hallway_alarm") is None
+    host.api = 2
     await later(hass, minutes=2)
+    await settle(hass)
+    assert state(hass, "switch.verpixeld_hallway_alarm").state == "on"
     assert entry.unique_id == HOST_ID
     assert entry.runtime_data.gets_events("hallway")
 

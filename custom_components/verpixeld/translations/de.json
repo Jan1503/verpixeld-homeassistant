@@ -37,14 +37,37 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "night": {
+        "name": "Nacht"
+      }
+    },
     "button": {
       "remember_song": {
         "name": "Lied merken"
+      },
+      "stop_alarm": {
+        "name": "Wecker stoppen"
       }
     },
     "camera": {
       "live": {
         "name": "Live-Bild"
+      }
+    },
+    "event": {
+      "alarm": {
+        "name": "Wecker klingelt",
+        "state_attributes": {
+          "alarm": {
+            "name": "Alarm"
+          },
+          "event_type": {
+            "state": {
+              "ringing": "klingelt"
+            }
+          }
+        }
       }
     },
     "media_player": {
@@ -82,11 +105,20 @@
       },
       "memory": {
         "name": "Speicher"
+      },
+      "next_alarm": {
+        "name": "Nächster Wecker"
       }
     },
     "switch": {
       "night_mode": {
         "name": "Nachtmodus-Zeitplan"
+      },
+      "alarm": {
+        "name": "Wecker"
+      },
+      "spectrum": {
+        "name": "Spektrum"
       }
     }
   },
@@ -107,6 +139,17 @@
         "presets": "Vorlagen",
         "extensions": "Extensions",
         "layouts": "Layouts"
+      }
+    },
+    "days": {
+      "options": {
+        "mon": "Montag",
+        "tue": "Dienstag",
+        "wed": "Mittwoch",
+        "thu": "Donnerstag",
+        "fri": "Freitag",
+        "sat": "Samstag",
+        "sun": "Sonntag"
       }
     }
   },
@@ -206,6 +249,40 @@
         "arguments": {
           "name": "Argumente",
           "description": "Liste der Werte, die die Methode braucht."
+        }
+      }
+    },
+    "set_alarm": {
+      "name": "Wecker stellen",
+      "description": "Ändert den Wecker mit diesem Namen oder legt ihn an. Was fehlt, bleibt wie es ist.",
+      "fields": {
+        "time": {
+          "name": "Uhrzeit",
+          "description": "Wann er klingelt, in der Zeit des Hosts."
+        },
+        "days": {
+          "name": "Tage",
+          "description": "An welchen Tagen. Ein neuer Wecker ohne Tage klingelt einmal."
+        },
+        "station": {
+          "name": "Sender",
+          "description": "Name eines gespeicherten Radiosenders. Ohne Angabe bei einem neuen Wecker der zuletzt gehörte."
+        },
+        "volume": {
+          "name": "Lautstärke",
+          "description": "Wie laut er am Ende ist."
+        },
+        "fade": {
+          "name": "Lauter werden",
+          "description": "Über welche Zeit er lauter wird, in ganzen Minuten."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Unter diesem Namen steht er auch in der Weboberfläche."
+        },
+        "enabled": {
+          "name": "Eingeschaltet",
+          "description": "Ausgeschaltet bleibt er gespeichert, klingelt aber nicht."
         }
       }
     }

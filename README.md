@@ -15,8 +15,13 @@ Custom integration for LED walls driven by a [verpixeld](https://github.com/Jan1
 | **Select: Extension** | Put an extension or a preset over the whole wall, or take it away (`off`) |
 | **Notify** | Message as a toast at the bottom of the wall |
 | **Switch: Night mode schedule** | Follow the night schedule or not |
+| **Binary sensor: Night** | The night schedule dims the wall right now |
+| **Switch: Alarm** | The radio alarm clock of the wall, all its alarms. Switched on again, those ring that were on before |
+| **Sensor: Next alarm** | When it rings |
+| **Event: Alarm rings** | For automations that go with the alarm; its attribute `alarm` is the name of the alarm |
+| **Switch: Spectrum** | Levels of the music on the wall; needs an audio panel that shows this wall and plays its sound |
 | **Number: Sleep timer** | Minutes until the music stops |
-| **Button** | Remember the song that plays; restart the process of this wall |
+| **Button** | Remember the song that plays; stop the alarm; show the name of the wall on the wall; restart the process of this wall |
 | **Sensor** | Content on display; frame rate and memory (off by default) |
 
 ### Actions
@@ -30,6 +35,7 @@ They are aimed at the light of a wall.
 | `verpixeld.show_image` | `image` (from the media browser, or an address), optional `title` and `duration` |
 | `verpixeld.hide_extension` | Takes away an extension, a camera or a picture |
 | `verpixeld.call_method` | `method`, optional `extension` and `arguments`: something a running extension offers, like the next picture |
+| `verpixeld.set_alarm` | `time`, optional `days`, `station`, `volume`, `fade`, `name` and `enabled`. Changes the alarm with this name or adds it |
 | `verpixeld.show_message` | `message`, optional `title`, `severity` (`info`, `success`, `warning`, `error`) and `duration` |
 
 What is shown this way lies over the whole wall. The layout below goes on and is back when it ends. The host ends it by itself, also when Home Assistant restarts meanwhile. The schedule may change the layout below; a layout you pick ends it. The options are the parameters of the extension by their names in the API of the host (`/api/extensions/available`). It is easier to use a preset.
@@ -86,6 +92,20 @@ A preset is an extension with settings of its own, for example "Fireplace in the
     enqueue: add
 ```
 
+```yaml
+# Wake up with light
+triggers:
+  - trigger: state
+    entity_id: event.verpixeld_hallway_alarm_rings
+    not_from: unavailable
+actions:
+  - action: light.turn_on
+    target:
+      area_id: bedroom
+    data:
+      brightness_pct: 30
+```
+
 ### Announcements
 
 Speech (`tts.speak`) and everything played with `announce: true` is heard over what plays: music, film or radio gets quiet, goes on underneath and is loud again afterwards. This needs an audio panel that plays the sound of the wall; without one the message replaces what plays. The message can have its own volume in percent:
@@ -118,7 +138,7 @@ Then **Settings → Devices & services → Add integration → verpixeld** and e
 
 ## Together with MQTT
 
-The host can also announce its walls over MQTT (**Expose as HA device**). Both work side by side, but then there are two devices per wall. The MQTT device has the alarm clock and the wall spectrum, which this integration does not have yet.
+The host can also announce its walls over MQTT (**Expose as HA device**). Both work side by side, but then there are two devices per wall.
 
 ## Good to know
 

@@ -1,8 +1,24 @@
 {
   "entity": {
+    "binary_sensor": {
+      "night": {
+        "default": "mdi:weather-sunny",
+        "state": {
+          "on": "mdi:weather-night"
+        }
+      }
+    },
     "button": {
       "remember_song": {
         "default": "mdi:heart-plus"
+      },
+      "stop_alarm": {
+        "default": "mdi:alarm-off"
+      }
+    },
+    "event": {
+      "alarm": {
+        "default": "mdi:alarm-bell"
       }
     },
     "light": {
@@ -32,11 +48,23 @@
       },
       "memory": {
         "default": "mdi:memory"
+      },
+      "next_alarm": {
+        "default": "mdi:alarm"
       }
     },
     "switch": {
       "night_mode": {
         "default": "mdi:weather-night"
+      },
+      "alarm": {
+        "default": "mdi:alarm",
+        "state": {
+          "off": "mdi:alarm-off"
+        }
+      },
+      "spectrum": {
+        "default": "mdi:equalizer"
       }
     }
   },
@@ -58,6 +86,9 @@
     },
     "call_method": {
       "service": "mdi:gesture-tap-button"
+    },
+    "set_alarm": {
+      "service": "mdi:alarm-plus"
     }
   }
 }

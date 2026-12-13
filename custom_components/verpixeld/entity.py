@@ -53,7 +53,7 @@ class WallEntity(CoordinatorEntity[VerpixeldCoordinator]):
 
     def needs(self, api: int) -> None:
         """Refuse what this host cannot do yet."""
-        if self.coordinator.client.host.api < api:
+        if not self.coordinator.can(api):
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="needs_update")
 
     @asynccontextmanager

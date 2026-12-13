@@ -102,7 +102,7 @@ class WallPlayer(WallEntity, MediaPlayerEntity):
             features |= Feature.SEEK
         if self._media.announces:
             features |= Feature.MEDIA_ANNOUNCE
-        return features | MORE_FEATURES if self.coordinator.client.host.api >= 2 else features
+        return features | MORE_FEATURES if self.coordinator.can(2) else features
 
     @property
     def state(self) -> MediaPlayerState:
@@ -179,7 +179,7 @@ class WallPlayer(WallEntity, MediaPlayerEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """How many songs wait."""
-        return {"queued": self._media.queued} if self.coordinator.client.host.api >= 2 else None
+        return {"queued": self._media.queued} if self.coordinator.can(2) else None
 
     @property
     def media_image_hash(self) -> str | None:

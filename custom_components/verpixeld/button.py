@@ -17,8 +17,13 @@ PARALLEL_UPDATES = 1
 async def async_setup_entry(
     hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    """Two buttons per wall."""
-    add_walls(entry, async_add_entities, lambda c, wall: [RememberSongButton(c, wall), RestartButton(c, wall)])
+    """What a wall does at the push of a button."""
+
+    def make(c: VerpixeldCoordinator, wall: str) -> list[WallEntity]:
+        buttons: list[WallEntity] = [RememberSongButton(c, wall), RestartButton(c, wall)]
+        return [*buttons, StopAlarmButton(c, wall), IdentifyButton(c, wall)] if c.can(2) else buttons
+
+    add_walls(entry, async_add_entities, make)
 
 
 class RememberSongButton(WallEntity, ButtonEntity):
@@ -32,6 +37,33 @@ class RememberSongButton(WallEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Fails with the host's words when nothing with a title plays."""
         await self.tell("/api/songs/save")
+
+
+class StopAlarmButton(WallEntity, ButtonEntity):
+    """Ends the alarm and the radio it started."""
+
+    _attr_translation_key = "stop_alarm"
+
+    def __init__(self, coordinator: VerpixeldCoordinator, wall_id: str) -> None:
+        super().__init__(coordinator, wall_id, "stop_alarm")
+
+    async def async_press(self) -> None:
+        """Does nothing when no alarm rang, or something else plays by now."""
+        await self.tell("/api/alarms/stop?player=true")
+
+
+class IdentifyButton(WallEntity, ButtonEntity):
+    """Shows the name of the wall on the wall."""
+
+    _attr_device_class = ButtonDeviceClass.IDENTIFY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: VerpixeldCoordinator, wall_id: str) -> None:
+        super().__init__(coordinator, wall_id, "identify")
+
+    async def async_press(self) -> None:
+        """For some seconds."""
+        await self.tell("/api/identify")
 
 
 class RestartButton(WallEntity, ButtonEntity):

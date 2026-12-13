@@ -104,6 +104,26 @@ async def test_call_method(hass: HomeAssistant, host: FakeHost) -> None:
 
 
 @pytest.mark.usefixtures("running")
+async def test_set_alarm(hass: HomeAssistant, host: FakeHost) -> None:
+    """Changes one by its name, or adds one."""
+    await act(hass, "verpixeld.set_alarm", LIGHT, time="06:30", name="work", fade="00:10:00")
+    assert host.told("/api/alarms") == host.alarms[0] | {"label": "work", "minute": 30, "fadeMinutes": 10}
+    new = {"days": ["mon", "sun"], "station": "jazz", "volume": 50, "enabled": False}
+    await act(hass, "verpixeld.set_alarm", LIGHT, time="08:00:00", **new)
+    assert host.told("/api/alarms") == {
+        "label": "Home Assistant",
+        "enabled": False,
+        "hour": 8,
+        "minute": 0,
+        "days": 65,
+        "stationId": "s1",
+        "volume": 50,
+    }
+    with pytest.raises(ServiceValidationError):
+        await act(hass, "verpixeld.set_alarm", LIGHT, time="08:00:00", station="Nothing")
+
+
+@pytest.mark.usefixtures("running")
 async def test_show_message(hass: HomeAssistant, host: FakeHost) -> None:
     """A toast in the color of its severity."""
     await act(hass, "verpixeld.show_message", LIGHT, message="Done", severity="success")

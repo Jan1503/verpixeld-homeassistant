@@ -28,6 +28,47 @@ async def test_states(hass: HomeAssistant) -> None:
     assert state(hass, "number.verpixeld_hallway_sleep_timer").state == "0"
 
 
+async def test_alarm(hass: HomeAssistant, host: FakeHost) -> None:
+    """Next time, switch, button, and an event for every ringing."""
+    event = "event.verpixeld_hallway_alarm_rings"
+    assert state(hass, "sensor.verpixeld_hallway_next_alarm").state == "2030-01-02T05:30:00+00:00"
+    assert state(hass, event).state == "unknown"
+    alarm = "switch.verpixeld_hallway_alarm"
+    assert state(hass, alarm).state == "on"
+    await act(hass, "switch.turn_off", alarm)
+    await act(hass, "button.press", "button.verpixeld_hallway_stop_alarm")
+    assert host.paths() == ["/api/alarms/enabled?on=false", "/api/alarms/stop?player=true"]
+
+    host.alarm = {"on": True, "next": None, "rangAt": "2026-12-13T05:30:00.1234567Z", "rangLabel": "Work"}
+    host.tell()
+    await settle(hass)
+    rang = state(hass, event)
+    assert (rang.attributes["event_type"], rang.attributes["alarm"]) == ("ringing", "Work")
+    host.walls[0]["light"]["brightness"] = 80
+    host.tell()
+    await settle(hass)
+    assert state(hass, event).state == rang.state
+
+
+async def test_spectrum(hass: HomeAssistant, host: FakeHost) -> None:
+    """Only with an audio panel."""
+    spectrum = "switch.verpixeld_hallway_spectrum"
+    assert state(hass, spectrum).state == "off"
+    await act(hass, "switch.turn_on", spectrum)
+    assert host.paths() == ["/api/spectrum?on=true"]
+    host.spectrum = {"available": False, "on": False}
+    host.tell()
+    await settle(hass)
+    assert state(hass, spectrum).state == "unavailable"
+
+
+async def test_identify(hass: HomeAssistant, host: FakeHost) -> None:
+    """The wall shows its name."""
+    assert state(hass, "binary_sensor.verpixeld_hallway_night").state == "off"
+    await act(hass, "button.press", "button.verpixeld_hallway_identify")
+    assert host.paths() == ["/api/identify"]
+
+
 async def test_sleep_timer(hass: HomeAssistant, host: FakeHost) -> None:
     """Minutes until then."""
     host.sleep_until = (dt_util.utcnow() + timedelta(minutes=11, seconds=30)).isoformat()
