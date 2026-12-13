@@ -1,9 +1,12 @@
 """The actions."""
 
+from unittest.mock import patch
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.verpixeld.const import DOMAIN
+from homeassistant.components.media_source import PlayMedia
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
@@ -50,11 +53,63 @@ async def test_show_extension_fails(hass: HomeAssistant, host: FakeHost) -> None
 
 
 @pytest.mark.usefixtures("running")
+async def test_show_camera(hass: HomeAssistant, host: FakeHost) -> None:
+    """Its own stream first, then the pictures of Home Assistant."""
+    hass.config.internal_url = "http://ha.test:8123"
+    camera = "camera.front_door"
+    hass.states.async_set(camera, "idle", {"friendly_name": "Front door"})
+    source = "custom_components.verpixeld.sources.async_get_stream_source"
+    with patch(source, return_value="rtsp://cam.test/1"):
+        await act(hass, "verpixeld.show_camera", LIGHT, camera=camera, duration="00:00:30")
+    assert host.told(SHOW) == {"cameras": ["rtsp://cam.test/1"], "title": "Front door", "seconds": 30}
+    picture = f"/api/camera_proxy/{camera}?token=x"
+    hass.states.async_set(camera, "idle", {"entity_picture": picture})
+    with patch(source, return_value=None):
+        await act(hass, "verpixeld.show_camera", LIGHT, camera=camera, title="Door")
+        stream = f"http://ha.test:8123/api/camera_proxy_stream/{camera}?token=x"
+        assert host.told(SHOW) == {"cameras": [stream], "title": "Door"}
+        hass.config.internal_url = None
+        with pytest.raises(HomeAssistantError):
+            await act(hass, "verpixeld.show_camera", LIGHT, camera=camera)
+
+
+@pytest.mark.usefixtures("running")
+async def test_show_image(hass: HomeAssistant, host: FakeHost) -> None:
+    """An address, or something from the media browser."""
+    await act(hass, "verpixeld.show_image", LIGHT, image="https://files.test/a.jpg")
+    assert host.told(SHOW) == {"image": "https://files.test/a.jpg"}
+    media = {"media_content_id": "media-source://image/a", "media_content_type": "image/png", "metadata": {}}
+    found = PlayMedia("https://files.test/b.png", "image/png")
+    with patch("homeassistant.components.media_source.async_resolve_media", return_value=found):
+        await act(hass, "verpixeld.show_image", LIGHT, image=media, title="B", duration=60)
+    assert host.told(SHOW) == {"image": "https://files.test/b.png", "title": "B", "seconds": 60}
+
+
+@pytest.mark.usefixtures("running")
+async def test_call_method(hass: HomeAssistant, host: FakeHost) -> None:
+    """The extension on top, or one of the layout."""
+    main, top = "/api/layout/invoke/Main", "/api/layout/invoke/Show"
+    await act(hass, "verpixeld.call_method", LIGHT, method="Next")
+    assert host.told(main) == {"methodName": "Next", "args": []}
+    with pytest.raises(ServiceValidationError):
+        await act(hass, "verpixeld.call_method", LIGHT, method="Next", extension="Fireplace")
+    await act(hass, "verpixeld.show_extension", LIGHT, extension="Fireplace")
+    host.tell()
+    await settle(hass)
+    await act(hass, "verpixeld.call_method", LIGHT, method="Poke", arguments=[1, "a"])
+    assert host.told(top) == {"methodName": "Poke", "args": [1, "a"]}
+    await act(hass, "verpixeld.call_method", LIGHT, method="Next", extension="analog clock")
+    assert host.paths()[-1] == main
+
+
+@pytest.mark.usefixtures("running")
 async def test_show_message(hass: HomeAssistant, host: FakeHost) -> None:
     """A toast in the color of its severity."""
     await act(hass, "verpixeld.show_message", LIGHT, message="Done", severity="success")
     expected = {"message": "Done", "title": "Home Assistant", "severity": "success"}
     assert host.told("/api/homeassistant/toast") == expected
+    await act(hass, "verpixeld.show_message", LIGHT, message="Done", severity="success", duration="00:02:00")
+    assert host.told("/api/homeassistant/toast") == expected | {"seconds": 120}
 
 
 async def test_actions_without_host(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHost) -> None:

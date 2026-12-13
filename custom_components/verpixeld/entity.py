@@ -51,6 +51,11 @@ class WallEntity(CoordinatorEntity[VerpixeldCoordinator]):
         wall = self.coordinator.data.get(self.wall_id)
         return super().available and wall is not None and wall.online
 
+    def needs(self, api: int) -> None:
+        """Refuse what this host cannot do yet."""
+        if self.coordinator.client.host.api < api:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="needs_update")
+
     @asynccontextmanager
     async def telling(self) -> AsyncIterator[None]:
         """Around requests that change something: refusals in the words of the user, then the result at once."""

@@ -114,6 +114,12 @@ async def test_play_media(hass: HomeAssistant, host: FakeHost) -> None:
     await play(hass, "Miles Davis")
     assert host.paths() == ["/api/radio/stations/s1/play", "/api/favorites/f1/play", "/api/music/play"]
     assert host.told("/api/music/play") == {"query": "Miles Davis"}
+    await play(hass, "verpixeld:song:Jazz: Live")
+    assert host.told("/api/music/play") == {"query": "Jazz: Live"}
+    await play(hass, "verpixeld:layout:Evening", "app")
+    await play(hass, "verpixeld:extension:Fireplace", "app")
+    assert host.paths()[-2:] == ["/api/layout/load/Evening", "/api/show"]
+    assert host.told("/api/show") == {"extension": "Fireplace"}
     await play(hass, "https://files.test/a.mp3", "url", extra={"title": "A"})
     assert host.told("/api/youtube/play") == {"url": "https://files.test/a.mp3", "audioOnly": True, "title": "A"}
     await play(hass, "https://files.test/b.mp4", "video")
@@ -136,13 +142,27 @@ async def test_browse(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -
         assert answer["success"], answer
         return list(answer["result"]["children"])
 
-    assert [x["title"] for x in await browse()][:2] == ["Radio", "Favorites"]
-    station = (await browse("verpixeld:stations"))[0]
+    own = ["Radio", "Favorites", "Remembered songs", "Extensions", "Layouts"]
+    assert [x["title"] for x in await browse()][:5] == own
+    station = (await browse("verpixeld:folder:radio"))[0]
     assert (station["title"], station["thumbnail"]) == ("Jazz", "https://radio.test/logo.png")
-    favorites = await browse("verpixeld:favorites")
+    favorites = await browse("verpixeld:folder:favorites")
     assert [(x["title"], x["media_class"]) for x in favorites] == [("Film", "video"), ("Song", "music")]
     with patch("custom_components.verpixeld.browse.media_source.async_browse_media", side_effect=BrowseError):
-        assert len(await browse()) == 2
+        assert len(await browse()) == 5
+    assert [x["title"] for x in await browse("verpixeld:folder:songs")] == ["Miles Davis - So What"]
+    assert [x["title"] for x in await browse("verpixeld:folder:layouts")] == ["Evening", "Morning"]
+    extension = (await browse("verpixeld:folder:extensions"))[1]
+    assert (extension["title"], extension["thumbnail"]) == ("Fireplace", "data:image/svg+xml;base64,PHN2Zy8+")
+    await client.send_json_auto_id(
+        {
+            "type": "media_player/browse_media",
+            "entity_id": PLAYER,
+            "media_content_id": "verpixeld:folder:x",
+            "media_content_type": "",
+        }
+    )
+    assert not (await client.receive_json())["success"]
 
 
 async def test_picture(hass: HomeAssistant, host: FakeHost) -> None:

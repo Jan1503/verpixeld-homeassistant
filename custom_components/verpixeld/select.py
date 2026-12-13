@@ -54,14 +54,15 @@ class ExtensionSelect(WallEntity, SelectEntity):
 
     @property
     def options(self) -> list[str]:
-        """All extensions of the host."""
-        return [OPTION_OFF, *self.coordinator.extensions]
+        """Presets and all extensions of the host."""
+        return [OPTION_OFF, *self.coordinator.shows_by_name]
 
     @property
     def current_option(self) -> str | None:
-        """What Home Assistant put there."""
+        """What was put there. A preset has its name as the title."""
         show = self.wall.show
-        return show.name if show and show.name in self.coordinator.extensions else OPTION_OFF
+        known = self.coordinator.shows_by_name
+        return next((n for n in (show.title, show.name) if n in known), OPTION_OFF) if show else OPTION_OFF
 
     async def async_select_option(self, option: str) -> None:
         """Show it, or go back to the layout."""
@@ -69,4 +70,4 @@ class ExtensionSelect(WallEntity, SelectEntity):
             if option == OPTION_OFF:
                 await self.coordinator.shows.hide(self.wall_id)
             else:
-                await self.coordinator.shows.extension(self.wall_id, option)
+                await self.coordinator.shows.extension(self.wall_id, self.coordinator.find_show(option))

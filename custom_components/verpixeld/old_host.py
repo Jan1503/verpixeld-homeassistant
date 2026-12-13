@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import VerpixeldClient, VerpixeldError, part
 from .const import LOGGER
-from .models import SHOW_CANVAS, Json, Media, Show, Wall
+from .models import OLD_SHOW_CANVAS, Json, Media, Show, Wall
 
 # Above the media player and the layout, below the toasts (340).
 Z_ORDER = 335
@@ -28,7 +28,7 @@ async def read_wall(client: VerpixeldClient, wall: Wall) -> Wall:
         client.get("/api/layout/content", wall.id),
     )
     contents = {c["canvasName"]: c["extensionName"] for c in content.get("contents", [])}
-    shown = contents.pop(SHOW_CANVAS, None)
+    shown = contents.pop(OLD_SHOW_CANVAS, None)
     return replace(
         wall,
         online=True,
@@ -61,12 +61,12 @@ class OldShows:
     ) -> None:
         """The layout below goes on and is back when the extension ends."""
         self._forget_end(wall)
-        if SHOW_CANVAS not in (stack := await self._stack(wall)):
+        if OLD_SHOW_CANVAS not in (stack := await self._stack(wall)):
             info = self._find(wall)
-            canvas: Json = {"name": SHOW_CANVAS, "x": 0, "y": 0, "width": info.width, "height": info.height}
+            canvas: Json = {"name": OLD_SHOW_CANVAS, "x": 0, "y": 0, "width": info.width, "height": info.height}
             canvas["zOrder"] = max(Z_ORDER, max(stack.values(), default=0) + 1)
             await self._client.post("/api/canvas/create", wall, canvas)
-        body: Json = {"canvasName": SHOW_CANVAS, "extensionName": extension}
+        body: Json = {"canvasName": OLD_SHOW_CANVAS, "extensionName": extension}
         if options:
             body["config"] = options
         try:
@@ -90,8 +90,8 @@ class OldShows:
     async def hide(self, wall: str) -> None:
         """Back to the layout."""
         self._forget_end(wall)
-        if SHOW_CANVAS in await self._stack(wall):
-            await self._client.post(f"/api/canvas/{part(SHOW_CANVAS)}/remove", wall)
+        if OLD_SHOW_CANVAS in await self._stack(wall):
+            await self._client.post(f"/api/canvas/{part(OLD_SHOW_CANVAS)}/remove", wall)
 
     async def _stack(self, wall: str) -> dict[str, int]:
         """Canvases and how high they lie, without those of the host itself."""

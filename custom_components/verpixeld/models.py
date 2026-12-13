@@ -12,8 +12,9 @@ from typing import Any
 
 type Json = dict[str, Any]
 
-# Canvas that hosts without /api/show need for an extension on top of the layout.
-SHOW_CANVAS = "Home Assistant"
+# Canvas for what lies on top of the layout, made by the host, or by us if it is too old for that.
+SHOW_CANVAS = "Show"
+OLD_SHOW_CANVAS = "Home Assistant"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -235,6 +236,84 @@ class Library:
 
     layouts: tuple[str, ...] = ()
     favorites: tuple[Choice, ...] = ()
+    # Titles of remembered songs.
+    songs: tuple[str, ...] = ()
+
+
+class ParameterKind(StrEnum):
+    """How a setting of an extension is asked for."""
+
+    SWITCH = "switch"
+    INTEGER = "integer"
+    NUMBER = "number"
+    CHOICE = "choice"
+    COLOR = "color"
+    TEXT = "text"
+
+
+PARAMETER_KINDS = {
+    "Boolean": ParameterKind.SWITCH,
+    "Int32": ParameterKind.INTEGER,
+    "Int64": ParameterKind.INTEGER,
+    "Single": ParameterKind.NUMBER,
+    "Double": ParameterKind.NUMBER,
+    "SKColor": ParameterKind.COLOR,
+    "String": ParameterKind.TEXT,
+}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Parameter:
+    """A setting of an extension."""
+
+    name: str
+    label: str
+    kind: ParameterKind
+    default: Any = None
+    minimum: float | None = None
+    maximum: float | None = None
+    choices: tuple[str, ...] = ()
+
+    @classmethod
+    def parse(cls, data: Json) -> Parameter | None:
+        """None for what cannot be asked in a form: lists, and what is only shown."""
+        choices = tuple(data.get("enumValues") or ()) if data.get("isEnum") else ()
+        kind = ParameterKind.CHOICE if choices else PARAMETER_KINDS.get(data.get("parameterType", ""))
+        if kind is None or data.get("isReadOnly"):
+            return None
+        default = data.get("defaultValue")
+        if choices and isinstance(default, int):
+            default = choices[default] if 0 <= default < len(choices) else None
+        return cls(
+            name=data["name"],
+            label=data.get("displayName") or data["name"],
+            kind=kind,
+            default=default,
+            minimum=data.get("minValue"),
+            maximum=data.get("maxValue"),
+            choices=choices,
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Extension:
+    """Something the host can show."""
+
+    name: str
+    icon: str | None = None
+    parameters: tuple[Parameter, ...] = ()
+
+    @classmethod
+    def parse(cls, data: Json) -> Extension:
+        """From the list of extensions."""
+        found = [p for p in map(Parameter.parse, data.get("parameters") or ()) if p]
+        labels = [p.label for p in found]
+        # Two with one label cannot stand in a form.
+        unique = tuple(p if labels.count(p.label) == 1 else replace(p, label=p.name) for p in found)
+        icon = data.get("iconData")
+        return cls(
+            name=data["displayName"], icon=f"data:image/svg+xml;base64,{icon}" if icon else None, parameters=unique
+        )
 
 
 def _time(text: str | None) -> datetime | None:

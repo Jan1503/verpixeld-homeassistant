@@ -17,8 +17,9 @@ from homeassistant.util import dt as dt_util
 from . import const
 from .api import VerpixeldClient, VerpixeldError
 from .const import CHECK_INTERVAL, DOMAIN, EXTENSIONS_INTERVAL, LIBRARY_INTERVAL, LOGGER, POLL_INTERVAL
-from .models import Choice, Json, Library, Wall
+from .models import Choice, Extension, Json, Library, Wall
 from .old_host import OldShows, read_wall
+from .presets import Preset, presets_of
 from .show import Shows
 
 type VerpixeldConfigEntry = ConfigEntry[VerpixeldCoordinator]
@@ -49,7 +50,7 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
         self.old_shows = OldShows(hass, client, lambda wall: self.data[wall], self.async_request_refresh)
         self.shows = Shows(client, self.old_shows)
         self.stations: tuple[Choice, ...] = ()
-        self.extensions: tuple[str, ...] = ()
+        self.extensions: tuple[Extension, ...] = ()
         # Walls as in the list of the host, and the state each one last sent with the time of its arrival.
         self._listed: dict[str, Wall] = {}
         self._events: dict[str, tuple[Json, datetime]] = {}
@@ -63,18 +64,29 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
     # What entities ask
 
     def library(self, wall: str) -> Library:
-        """Layouts and favorites of a wall."""
+        """Layouts, favorites and remembered songs of a wall."""
         return self._libraries.get(wall) or Library()
 
-    def find_extension(self, name: str) -> str:
-        """The name of an extension as the host writes it."""
-        for known in self.extensions:
-            if known.casefold() == name.strip().casefold():
+    @property
+    def presets(self) -> tuple[Preset, ...]:
+        """Extensions with settings, set up in Home Assistant."""
+        return presets_of(self.config_entry)
+
+    @property
+    def shows_by_name(self) -> dict[str, Preset]:
+        """Everything that can be put over a wall: presets first, then extensions as they come."""
+        plain = (Preset(name=e.name, extension=e.name) for e in self.extensions)
+        return {p.name: p for p in (*self.presets, *plain)}
+
+    def find_show(self, name: str) -> Preset:
+        """A preset or an extension, without regard to capitals."""
+        for known in self.shows_by_name.values():
+            if known.name.casefold() == name.strip().casefold():
                 return known
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="unknown_extension",
-            translation_placeholders={"name": name, "known": ", ".join(self.extensions)},
+            translation_placeholders={"name": name, "known": ", ".join(self.shows_by_name)},
         )
 
     def gets_events(self, wall: str) -> bool:

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntry, ConfigEntryChange
 from homeassistant.const import CONF_URL, CONF_VERIFY_SSL, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.typing import ConfigType
 
 from .api import VerpixeldClient
@@ -41,6 +43,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: VerpixeldConfigEntry) ->
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     entry.async_on_unload(coordinator.old_shows.close)
+
+    @callback
+    def changed(change: ConfigEntryChange, what: ConfigEntry) -> None:
+        # Presets came, went or have another name. An update listener would not go with reloading flows.
+        if change is ConfigEntryChange.UPDATED and what is entry:
+            coordinator.async_update_listeners()
+
+    entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

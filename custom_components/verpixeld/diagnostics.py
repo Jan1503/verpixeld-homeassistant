@@ -17,6 +17,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Verpixe
         "last_update_success": coordinator.last_update_success,
         "stations": len(coordinator.stations),
         "extensions": len(coordinator.extensions),
+        "presets": len(coordinator.presets),
         "walls": [
             {
                 "online": wall.online,

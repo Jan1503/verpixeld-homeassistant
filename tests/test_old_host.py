@@ -40,6 +40,19 @@ async def test_reads_piece_by_piece(hass: HomeAssistant, running: MockConfigEntr
 
 
 @pytest.mark.usefixtures("running")
+async def test_needs_update(hass: HomeAssistant, host: FakeHost) -> None:
+    """What such a host cannot do is refused before it is asked."""
+    for action, data in (
+        ("show_camera", {"camera": "camera.door"}),
+        ("show_image", {"image": "https://files.test/a.jpg"}),
+        ("show_message", {"message": "Hello", "duration": 60}),
+    ):
+        with pytest.raises(HomeAssistantError):
+            await act(hass, f"verpixeld.{action}", LIGHT, **data)
+    assert host.paths() == []
+
+
+@pytest.mark.usefixtures("running")
 async def test_wall_refuses(hass: HomeAssistant, host: FakeHost) -> None:
     """A wall that runs but does not answer."""
     host.refuse["/api/layout/current"] = "busy"

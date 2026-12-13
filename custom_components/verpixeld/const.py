@@ -16,3 +16,5 @@ EXTENSIONS_INTERVAL = timedelta(minutes=10)
 
 # First entry of the list of extensions. Its text comes from the translations.
 OPTION_OFF = "off"
+
+SUBENTRY_PRESET = "preset"

@@ -17,11 +17,71 @@ show_extension:
       example: '{"FlameSpeed": 40}'
       selector:
         object:
+show_camera:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    camera:
+      required: true
+      example: camera.front_door
+      selector:
+        entity:
+          domain: camera
+    title:
+      example: Front door
+      selector:
+        text:
+    duration:
+      example: "00:01:00"
+      selector:
+        duration:
+show_image:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    image:
+      required: true
+      example: https://example.com/picture.jpg
+      selector:
+        media:
+          accept:
+            - image/*
+    title:
+      example: Snapshot
+      selector:
+        text:
+    duration:
+      example: "00:01:00"
+      selector:
+        duration:
 hide_extension:
   target:
     entity:
       integration: verpixeld
       domain: light
+call_method:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    method:
+      required: true
+      example: Next
+      selector:
+        text:
+    extension:
+      example: Photo Frame
+      selector:
+        text:
+    arguments:
+      example: "[1]"
+      selector:
+        object:
 show_message:
   target:
     entity:
@@ -47,3 +107,7 @@ show_message:
             - success
             - warning
             - error
+    duration:
+      example: "00:01:00"
+      selector:
+        duration:

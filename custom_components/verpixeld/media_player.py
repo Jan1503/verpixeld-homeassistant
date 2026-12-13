@@ -21,8 +21,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from . import browse
 from .api import PLAY_TIMEOUT, part
-from .browse import FAVORITE, STATION, async_browse
 from .const import DOMAIN
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
@@ -217,13 +217,9 @@ class WallPlayer(WallEntity, MediaPlayerEntity):
 
     async def async_play_media(self, media_type: MediaType | str, media_id: str, **kwargs: Any) -> None:
         """A station, a favorite, something from Home Assistant, an address, or words to search music for."""
-        if media_id.startswith(STATION):
-            await self._play_station(media_id.removeprefix(STATION))
+        if media_id.startswith("verpixeld:"):
+            await self._play_own(media_id)
             return
-        if media_id.startswith(FAVORITE):
-            await self.tell(f"/api/favorites/{part(media_id.removeprefix(FAVORITE))}/play", timeout=PLAY_TIMEOUT)
-            return
-
         mime = str(media_type)
         if media_source.is_media_source_id(media_id):
             item = await media_source.async_resolve_media(self.hass, media_id, self.entity_id)
@@ -239,11 +235,28 @@ class WallPlayer(WallEntity, MediaPlayerEntity):
             body["title"] = str(title)
         await self.tell("/api/youtube/play", body, timeout=PLAY_TIMEOUT)
 
+    async def _play_own(self, media_id: str) -> None:
+        """Something from a folder of browse.py."""
+        kind, key = media_id[: (end := media_id.index(":", len("verpixeld:")) + 1)], media_id[end:]
+        match kind:
+            case browse.STATION:
+                await self._play_station(key)
+            case browse.FAVORITE:
+                await self.tell(f"/api/favorites/{part(key)}/play", timeout=PLAY_TIMEOUT)
+            case browse.SONG:
+                await self.tell("/api/music/play", {"query": key}, timeout=PLAY_TIMEOUT)
+            case browse.LAYOUT:
+                await self.tell(f"/api/layout/load/{part(key)}")
+            case _:
+                preset = next((p for p in self.coordinator.presets if p.id == key), None)
+                async with self.telling():
+                    await self.coordinator.shows.extension(self.wall_id, preset or self.coordinator.find_show(key))
+
     async def async_browse_media(
         self, media_content_type: MediaType | str | None = None, media_content_id: str | None = None
     ) -> BrowseMedia:
-        """Stations, favorites and everything Home Assistant has to offer."""
-        return await async_browse(self.hass, self.coordinator, self.wall_id, media_content_id)
+        """What the wall has, and everything Home Assistant has to offer."""
+        return await browse.async_browse(self.hass, self.coordinator, self.wall_id, media_content_id)
 
 
 def _is_audio(mime: str, url: str) -> bool:

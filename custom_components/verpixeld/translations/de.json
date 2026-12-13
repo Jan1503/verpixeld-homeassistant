@@ -98,6 +98,16 @@
         "warning": "Warnung",
         "error": "Fehler"
       }
+    },
+    "folder": {
+      "options": {
+        "radio": "Radio",
+        "favorites": "Favoriten",
+        "songs": "Gemerkte Lieder",
+        "presets": "Vorlagen",
+        "extensions": "Extensions",
+        "layouts": "Layouts"
+      }
     }
   },
   "services": {
@@ -107,7 +117,7 @@
       "fields": {
         "extension": {
           "name": "Extension",
-          "description": "Name wie in der Weboberfläche, zum Beispiel Fireplace."
+          "description": "Name wie in der Weboberfläche, zum Beispiel Fireplace, oder der Name einer Vorlage."
         },
         "duration": {
           "name": "Dauer",
@@ -120,8 +130,8 @@
       }
     },
     "hide_extension": {
-      "name": "Extension ausblenden",
-      "description": "Nimmt weg, was über die Wand gelegt wurde."
+      "name": "Einblendung beenden",
+      "description": "Nimmt weg, was über die Wand gelegt wurde: Extension, Kamera oder Bild."
     },
     "show_message": {
       "name": "Nachricht zeigen",
@@ -138,6 +148,64 @@
         "severity": {
           "name": "Dringlichkeit",
           "description": "Bestimmt die Farbe."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange sie stehen bleibt, höchstens eine Stunde. Ohne Angabe wie am Host eingestellt."
+        }
+      }
+    },
+    "show_camera": {
+      "name": "Kamera zeigen",
+      "description": "Legt das Live-Bild einer Kamera über die ganze Wand. Das Layout darunter bleibt und ist danach wieder da.",
+      "fields": {
+        "camera": {
+          "name": "Kamera",
+          "description": "Die Kamera."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Was als Inhalt der Wand gemeldet wird. Ohne Angabe der Name der Kamera."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange sie gezeigt wird. Ohne Angabe, bis sie ausgeblendet wird."
+        }
+      }
+    },
+    "show_image": {
+      "name": "Bild zeigen",
+      "description": "Legt ein Bild über die ganze Wand.",
+      "fields": {
+        "image": {
+          "name": "Bild",
+          "description": "Aus dem Medienbrowser oder eine Adresse."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Was als Inhalt der Wand gemeldet wird."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange es gezeigt wird. Ohne Angabe, bis es ausgeblendet wird."
+        }
+      }
+    },
+    "call_method": {
+      "name": "Methode einer Extension aufrufen",
+      "description": "Löst etwas aus, das eine laufende Extension anbietet. Welche Methoden es gibt, steht in der Weboberfläche bei der Extension.",
+      "fields": {
+        "method": {
+          "name": "Methode",
+          "description": "Name der Methode."
+        },
+        "extension": {
+          "name": "Extension",
+          "description": "Welche gemeint ist. Nur nötig, wenn mehrere laufen."
+        },
+        "arguments": {
+          "name": "Argumente",
+          "description": "Liste der Werte, die die Methode braucht."
         }
       }
     }
@@ -156,10 +224,62 @@
       "message": "Der Host ist dafür zu alt: {reason}"
     },
     "unknown_extension": {
-      "message": "Es gibt keine Extension „{name}“. Bekannt: {known}"
+      "message": "Es gibt keine Extension oder Vorlage „{name}“. Bekannt: {known}"
     },
     "unknown_station": {
       "message": "Es gibt keinen Sender „{name}“."
+    },
+    "needs_update": {
+      "message": "Dafür braucht der verpixeld-Host eine neuere Version."
+    },
+    "no_stream": {
+      "message": "{camera} bietet kein Live-Bild an."
+    },
+    "not_running": {
+      "message": "Diese Extension läuft nicht, oder es ist nicht klar, welche gemeint ist. Es laufen: {running}"
+    }
+  },
+  "config_subentries": {
+    "preset": {
+      "entry_type": "Vorlage",
+      "initiate_flow": {
+        "user": "Vorlage hinzufügen",
+        "reconfigure": "Vorlage ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Neue Vorlage",
+          "description": "Eine Extension mit eigenen Einstellungen. Sie steht danach unter ihrem Namen in der Auswahl „Extension“, im Medienbrowser und in der Aktion „Extension zeigen“.",
+          "data": {
+            "name": "Name",
+            "extension": "Extension"
+          },
+          "data_description": {
+            "name": "Zum Beispiel: Kamin abends",
+            "extension": "Was gezeigt wird."
+          }
+        },
+        "options": {
+          "title": "{extension} einstellen",
+          "description": "Die Einstellungen heißen wie in der Weboberfläche. Gespeichert wird nur, was vom Standard abweicht."
+        },
+        "reconfigure": {
+          "title": "{extension} einstellen",
+          "data": {
+            "name": "Name"
+          },
+          "data_description": {
+            "name": "Automationen kennen die Vorlage unter diesem Namen."
+          }
+        }
+      },
+      "error": {
+        "name_taken": "So heißt schon eine Vorlage oder eine Extension."
+      },
+      "abort": {
+        "not_loaded": "Der Host ist gerade nicht erreichbar.",
+        "extension_gone": "Der Host kennt diese Extension nicht mehr."
+      }
     }
   }
 }

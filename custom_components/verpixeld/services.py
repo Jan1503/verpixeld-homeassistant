@@ -20,11 +20,30 @@ ACTIONS: dict[str, VolDictType | None] = {
         vol.Optional("duration"): cv.positive_time_period,
         vol.Optional("options"): dict,
     },
+    "show_camera": {
+        vol.Required("camera"): cv.entity_domain("camera"),
+        vol.Optional("title"): cv.string,
+        vol.Optional("duration"): cv.positive_time_period,
+    },
+    "show_image": {
+        # From the media browser, or an address.
+        vol.Required("image"): vol.Any(
+            cv.string, vol.Schema({vol.Required("media_content_id"): cv.string}, extra=vol.ALLOW_EXTRA)
+        ),
+        vol.Optional("title"): cv.string,
+        vol.Optional("duration"): cv.positive_time_period,
+    },
     "hide_extension": None,
+    "call_method": {
+        vol.Required("method"): cv.string,
+        vol.Optional("extension"): cv.string,
+        vol.Optional("arguments"): cv.ensure_list,
+    },
     "show_message": {
         vol.Required("message"): cv.string,
         vol.Optional("title"): cv.string,
         vol.Optional("severity", default="info"): vol.In(SEVERITIES),
+        vol.Optional("duration"): cv.positive_time_period,
     },
 }
 

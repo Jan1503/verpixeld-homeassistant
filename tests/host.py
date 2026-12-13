@@ -16,6 +16,33 @@ HOST_ID = "0123456789abcdef0123456789abcdef"
 type Json = dict[str, Any]
 
 
+def parameter(name: str, kind: str, default: Any, **more: Any) -> Json:
+    """As the host describes a setting of an extension."""
+    return {"name": name.replace(" ", ""), "displayName": name, "parameterType": kind, "defaultValue": default, **more}
+
+
+EXTENSIONS: list[Json] = [
+    {
+        "displayName": "Fireplace",
+        "iconData": "PHN2Zy8+",
+        "parameters": [
+            parameter("Flame Speed", "Int32", 50, minValue=0, maxValue=100),
+            parameter("Warmth", "Double", 0.5),
+            parameter("Seed", "Int32", 0, minValue=0, maxValue=100000),
+            parameter("Logs", "Boolean", True),
+            parameter("Scene", "FireScene", 0, isEnum=True, enumValues=["Stove", "Camp"]),
+            parameter("Glow", "SKColor", "#FF8000"),
+            parameter("Caption", "String", ""),
+            parameter("Sources", "List`1", None),
+            parameter("Frames", "Int32", 0, isReadOnly=True),
+            {**parameter("Size", "Int32", 1), "name": "LogSize"},
+            {**parameter("Size", "Int32", 1), "name": "FlameSize"},
+        ],
+    },
+    {"displayName": "Aquarium"},
+]
+
+
 def ok(data: Any = None) -> Json:
     """Most answers look like this."""
     return {"success": True, "data": data}
@@ -35,7 +62,7 @@ class EventStream(AiohttpClientMockResponse):
 class FakeHost:
     """Its attributes may be changed while a test runs."""
 
-    def __init__(self, mocker: AiohttpClientMocker, api: int = 1) -> None:
+    def __init__(self, mocker: AiohttpClientMocker, api: int = 2) -> None:
         self.down = False
         self.sent: list[tuple[str, Any]] = []
         # Path without the wall -> message of the refusal, or a status.
@@ -64,6 +91,7 @@ class FakeHost:
         self.contents = {"Main": "Analog Clock"}
         self.thumbnail: str | None = None
         self.layouts = ["Morning", "Evening"]
+        self.songs = ["Miles Davis - So What"]
         self.favorites = [
             {"id": "f1", "name": "Film", "type": "YouTube", "thumbnail": "https://video.test/1.jpg"},
             {"id": "f2", "name": "Song", "type": "NetworkAudio"},
@@ -117,7 +145,9 @@ class FakeHost:
             case "/api/favorites":
                 return {"success": True, "favorites": self.favorites}
             case "/api/extensions/available":
-                return ok([{"displayName": "Fireplace"}, {"displayName": "Aquarium"}])
+                return ok(EXTENSIONS)
+            case "/api/songs":
+                return {"success": True, "current": None, "saved": [{"title": s} for s in self.songs]}
             case "/api/canvas/stack":
                 return ok([{"name": c, "zOrder": 1, "isSystem": False} for c in self.contents])
             case "/api/radio/stations":

@@ -13,7 +13,7 @@ from urllib.parse import quote
 import aiohttp
 from yarl import URL
 
-from .models import Choice, Host, Json, Library
+from .models import Choice, Extension, Host, Json, Library
 
 type Picture = tuple[bytes, str]
 
@@ -97,24 +97,26 @@ class VerpixeldClient:
             raise VerpixeldConnectionError(str(err) or type(err).__name__) from err
 
     async def library(self, wall: str) -> Library:
-        """Layouts and favorites of a wall."""
-        layouts, favorites = await asyncio.gather(
+        """Layouts, favorites and remembered songs of a wall."""
+        layouts, favorites, songs = await asyncio.gather(
             self.get("/api/layout/saved", wall),
             self.get("/api/favorites", wall),
+            self.get("/api/songs", wall),
         )
         return Library(
             layouts=tuple(sorted({x["name"] for x in layouts if x.get("name")}, key=str.casefold)),
             favorites=tuple(Choice.favorite(f) for f in favorites.get("favorites", [])),
+            songs=tuple(dict.fromkeys(s["title"] for s in songs.get("saved", []) if s.get("title"))),
         )
 
     async def stations(self) -> tuple[Choice, ...]:
         """Saved radio stations, the same on all walls."""
         return tuple(Choice.station(s) for s in (await self.get("/api/radio/stations")).get("stations", []))
 
-    async def extensions(self, wall: str) -> tuple[str, ...]:
-        """Names of the extensions, the same on all walls."""
+    async def extensions(self, wall: str) -> tuple[Extension, ...]:
+        """The extensions, the same on all walls."""
         found = await self.get("/api/extensions/available", wall)
-        return tuple(sorted({x["displayName"] for x in found}, key=str.casefold))
+        return tuple(sorted((Extension.parse(x) for x in found), key=lambda e: e.name.casefold()))
 
     async def cover(self, wall: str) -> Picture | str | None:
         """Picture of what plays, or the address of one that is elsewhere."""

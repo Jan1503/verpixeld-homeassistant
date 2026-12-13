@@ -8,13 +8,15 @@ from typing import Any
 import probatio as vol
 from yarl import URL
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, ConfigSubentryFlow
 from homeassistant.const import CONF_URL, CONF_VERIFY_SSL
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import BooleanSelector, TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import VerpixeldClient, VerpixeldConnectionError, VerpixeldError
-from .const import DOMAIN, LOGGER
+from .const import DOMAIN, LOGGER, SUBENTRY_PRESET
+from .presets import PresetFlow
 
 
 def _form(values: dict[str, Any]) -> vol.Schema:
@@ -42,6 +44,12 @@ class VerpixeldConfigFlow(ConfigFlow, domain=DOMAIN):
     """Asks for the address of the host."""
 
     VERSION = 1
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry: ConfigEntry) -> dict[str, type[ConfigSubentryFlow]]:
+        """What can be added to a host."""
+        return {SUBENTRY_PRESET: PresetFlow}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """A new host."""

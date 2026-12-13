@@ -98,6 +98,16 @@
         "warning": "Warning",
         "error": "Error"
       }
+    },
+    "folder": {
+      "options": {
+        "radio": "Radio",
+        "favorites": "Favorites",
+        "songs": "Remembered songs",
+        "presets": "Presets",
+        "extensions": "Extensions",
+        "layouts": "Layouts"
+      }
     }
   },
   "services": {
@@ -107,7 +117,7 @@
       "fields": {
         "extension": {
           "name": "Extension",
-          "description": "Name as in the web interface, for example Fireplace."
+          "description": "Name as in the web interface, for example Fireplace, or the name of a preset."
         },
         "duration": {
           "name": "Duration",
@@ -120,8 +130,8 @@
       }
     },
     "hide_extension": {
-      "name": "Hide extension",
-      "description": "Takes away what was put over the wall."
+      "name": "Hide what is shown on top",
+      "description": "Takes away what was put over the wall: extension, camera or picture."
     },
     "show_message": {
       "name": "Show message",
@@ -138,6 +148,64 @@
         "severity": {
           "name": "Severity",
           "description": "Decides the color."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long it stays, at most an hour. As set at the host if left out."
+        }
+      }
+    },
+    "show_camera": {
+      "name": "Show a camera",
+      "description": "Puts the live picture of a camera over the whole wall. The layout below goes on and is back afterwards.",
+      "fields": {
+        "camera": {
+          "name": "Camera",
+          "description": "The camera."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Reported as the content of the wall. The name of the camera if left out."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long it is shown. Until it is hidden if left out."
+        }
+      }
+    },
+    "show_image": {
+      "name": "Show an image",
+      "description": "Puts a picture over the whole wall.",
+      "fields": {
+        "image": {
+          "name": "Image",
+          "description": "From the media browser, or an address."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Reported as the content of the wall."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long it is shown. Until it is hidden if left out."
+        }
+      }
+    },
+    "call_method": {
+      "name": "Call a method of an extension",
+      "description": "Triggers something a running extension offers. The web interface lists the methods with the extension.",
+      "fields": {
+        "method": {
+          "name": "Method",
+          "description": "Name of the method."
+        },
+        "extension": {
+          "name": "Extension",
+          "description": "Which one is meant. Only needed if several run."
+        },
+        "arguments": {
+          "name": "Arguments",
+          "description": "List of the values the method needs."
         }
       }
     }
@@ -156,10 +224,62 @@
       "message": "The host is too old for this: {reason}"
     },
     "unknown_extension": {
-      "message": "There is no extension \"{name}\". Known: {known}"
+      "message": "There is no extension or preset “{name}”. Known: {known}"
     },
     "unknown_station": {
       "message": "There is no station \"{name}\"."
+    },
+    "needs_update": {
+      "message": "The verpixeld host needs a newer version for this."
+    },
+    "no_stream": {
+      "message": "{camera} has no live picture."
+    },
+    "not_running": {
+      "message": "This extension does not run, or it is not clear which one is meant. Running: {running}"
+    }
+  },
+  "config_subentries": {
+    "preset": {
+      "entry_type": "Preset",
+      "initiate_flow": {
+        "user": "Add preset",
+        "reconfigure": "Change preset"
+      },
+      "step": {
+        "user": {
+          "title": "New preset",
+          "description": "An extension with settings of its own. You find it under its name in the list “Extension”, in the media browser and in the action “Show an extension”.",
+          "data": {
+            "name": "Name",
+            "extension": "Extension"
+          },
+          "data_description": {
+            "name": "For example: Fireplace in the evening",
+            "extension": "What is shown."
+          }
+        },
+        "options": {
+          "title": "Settings of {extension}",
+          "description": "The settings have the names of the web interface. Only what differs from the default is saved."
+        },
+        "reconfigure": {
+          "title": "Settings of {extension}",
+          "data": {
+            "name": "Name"
+          },
+          "data_description": {
+            "name": "Automations know the preset by this name."
+          }
+        }
+      },
+      "error": {
+        "name_taken": "A preset or an extension has this name already."
+      },
+      "abort": {
+        "not_loaded": "The host cannot be reached right now.",
+        "extension_gone": "The host does not know this extension any more."
+      }
     }
   }
 }
