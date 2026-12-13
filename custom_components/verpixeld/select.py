@@ -1,0 +1,65 @@
+"""Layout of a wall, and an extension on top of it."""
+
+from __future__ import annotations
+
+from homeassistant.components.select import SelectEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from .api import part
+from .const import OPTION_OFF
+from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
+from .entity import WallEntity, add_walls
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: VerpixeldConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    """Two lists per wall."""
+    add_walls(entry, async_add_entities, lambda c, wall: [LayoutSelect(c, wall), ExtensionSelect(c, wall)])
+
+
+class LayoutSelect(WallEntity, SelectEntity):
+    """The saved layout on display."""
+
+    _attr_translation_key = "layout"
+
+    def __init__(self, coordinator: VerpixeldCoordinator, wall_id: str) -> None:
+        super().__init__(coordinator, wall_id, "layout")
+
+    @property
+    def options(self) -> list[str]:
+        """Saved layouts."""
+        return self.coordinator.library(self.wall_id).layouts
+
+    @property
+    def current_option(self) -> str | None:
+        """Unknown when what is on display was never saved."""
+        return self.wall.layout if self.wall.layout in self.options else None
+
+    async def async_select_option(self, option: str) -> None:
+        """Load a layout."""
+        await self.coordinator.command(f"/api/layout/load/{part(option)}", self.wall_id)
+
+
+class ExtensionSelect(WallEntity, SelectEntity):
+    """An extension over the whole wall."""
+
+    _attr_translation_key = "extension"
+
+    def __init__(self, coordinator: VerpixeldCoordinator, wall_id: str) -> None:
+        super().__init__(coordinator, wall_id, "extension")
+
+    @property
+    def options(self) -> list[str]:
+        """All extensions of the host."""
+        return [OPTION_OFF, *self.coordinator.extensions]
+
+    @property
+    def current_option(self) -> str | None:
+        """What Home Assistant put there."""
+        return self.wall.shown or OPTION_OFF
+
+    async def async_select_option(self, option: str) -> None:
+        """Show it, or go back to the layout."""
+        await self.coordinator.async_select(self.wall_id, option)

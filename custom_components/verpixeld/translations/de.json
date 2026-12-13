@@ -1,0 +1,141 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit verpixeld verbinden",
+        "description": "Alle Wände des Hosts werden als Geräte angelegt.",
+        "data": {
+          "url": "Adresse",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "url": "Adresse des Hosts wie im Browser, mit https und Port.",
+          "verify_ssl": "Ausgeschaltet lassen, wenn der Host sein eigenes, selbst signiertes Zertifikat benutzt."
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "data": {
+          "url": "Adresse",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "url": "Adresse des Hosts wie im Browser, mit https und Port.",
+          "verify_ssl": "Ausgeschaltet lassen, wenn der Host sein eigenes, selbst signiertes Zertifikat benutzt."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unter dieser Adresse antwortet kein verpixeld-Host.",
+      "invalid_url": "Das ist keine Adresse.",
+      "unknown": "Der Host hat mit einem Fehler geantwortet, siehe Protokoll."
+    },
+    "abort": {
+      "already_configured": "Dieser Host ist schon eingerichtet.",
+      "reconfigure_successful": "Die Adresse wurde geändert."
+    }
+  },
+  "entity": {
+    "button": {
+      "remember_song": {
+        "name": "Lied merken"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live-Bild"
+      }
+    },
+    "media_player": {
+      "player": {
+        "name": "Player"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Nachricht"
+      }
+    },
+    "number": {
+      "sleep_timer": {
+        "name": "Sleeptimer"
+      }
+    },
+    "select": {
+      "extension": {
+        "name": "Extension"
+      },
+      "layout": {
+        "name": "Layout"
+      }
+    },
+    "sensor": {
+      "content": {
+        "name": "Inhalt"
+      },
+      "frame_rate": {
+        "name": "Bildrate"
+      },
+      "memory": {
+        "name": "Speicher"
+      }
+    },
+    "switch": {
+      "night_mode": {
+        "name": "Nachtmodus-Zeitplan"
+      }
+    }
+  },
+  "selector": {
+    "severity": {
+      "options": {
+        "info": "Info",
+        "success": "Erfolg",
+        "warning": "Warnung",
+        "error": "Fehler"
+      }
+    }
+  },
+  "services": {
+    "show_extension": {
+      "name": "Extension zeigen",
+      "description": "Legt eine Extension über die ganze Wand. Das Layout darunter bleibt und ist danach wieder da.",
+      "fields": {
+        "extension": {
+          "name": "Extension",
+          "description": "Name wie in der Weboberfläche, zum Beispiel Fireplace."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange sie gezeigt wird. Ohne Angabe, bis sie ausgeblendet wird."
+        },
+        "options": {
+          "name": "Optionen",
+          "description": "Parameter der Extension, zum Beispiel FlameSpeed: 40. Was fehlt, behält seinen Standardwert."
+        }
+      }
+    },
+    "hide_extension": {
+      "name": "Extension ausblenden",
+      "description": "Nimmt weg, was über die Wand gelegt wurde."
+    },
+    "show_message": {
+      "name": "Nachricht zeigen",
+      "description": "Zeigt unten auf der Wand eine Nachricht.",
+      "fields": {
+        "message": {
+          "name": "Nachricht",
+          "description": "Text der Nachricht."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Überschrift über dem Text."
+        },
+        "severity": {
+          "name": "Dringlichkeit",
+          "description": "Bestimmt die Farbe."
+        }
+      }
+    }
+  }
+}

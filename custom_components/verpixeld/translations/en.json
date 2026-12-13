@@ -1,0 +1,141 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to verpixeld",
+        "description": "All walls of the host are added as devices.",
+        "data": {
+          "url": "Address",
+          "verify_ssl": "Check the certificate"
+        },
+        "data_description": {
+          "url": "Address of the host as in the browser, with https and port.",
+          "verify_ssl": "Leave this off if the host uses its own self-signed certificate."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "data": {
+          "url": "Address",
+          "verify_ssl": "Check the certificate"
+        },
+        "data_description": {
+          "url": "Address of the host as in the browser, with https and port.",
+          "verify_ssl": "Leave this off if the host uses its own self-signed certificate."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No verpixeld host answers at this address.",
+      "invalid_url": "This is not an address.",
+      "unknown": "The host answered with an error, see the log."
+    },
+    "abort": {
+      "already_configured": "This host is already set up.",
+      "reconfigure_successful": "The address was changed."
+    }
+  },
+  "entity": {
+    "button": {
+      "remember_song": {
+        "name": "Remember song"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live picture"
+      }
+    },
+    "media_player": {
+      "player": {
+        "name": "Player"
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Message"
+      }
+    },
+    "number": {
+      "sleep_timer": {
+        "name": "Sleep timer"
+      }
+    },
+    "select": {
+      "extension": {
+        "name": "Extension"
+      },
+      "layout": {
+        "name": "Layout"
+      }
+    },
+    "sensor": {
+      "content": {
+        "name": "Content"
+      },
+      "frame_rate": {
+        "name": "Frame rate"
+      },
+      "memory": {
+        "name": "Memory"
+      }
+    },
+    "switch": {
+      "night_mode": {
+        "name": "Night mode schedule"
+      }
+    }
+  },
+  "selector": {
+    "severity": {
+      "options": {
+        "info": "Info",
+        "success": "Success",
+        "warning": "Warning",
+        "error": "Error"
+      }
+    }
+  },
+  "services": {
+    "show_extension": {
+      "name": "Show extension",
+      "description": "Puts an extension over the whole wall. The layout below stays and is back when it ends.",
+      "fields": {
+        "extension": {
+          "name": "Extension",
+          "description": "Name as in the web interface, for example Fireplace."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long it is shown. Without it, until it is hidden."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Parameters of the extension, for example FlameSpeed: 40. What is missing keeps its default."
+        }
+      }
+    },
+    "hide_extension": {
+      "name": "Hide extension",
+      "description": "Takes away what was put over the wall."
+    },
+    "show_message": {
+      "name": "Show message",
+      "description": "Shows a message at the bottom of the wall.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Text to show."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Heading above the text."
+        },
+        "severity": {
+          "name": "Severity",
+          "description": "Decides the color."
+        }
+      }
+    }
+  }
+}

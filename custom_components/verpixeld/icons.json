@@ -1,0 +1,22 @@
+{
+  "entity": {
+    "button": { "remember_song": { "default": "mdi:heart-plus" } },
+    "light": { "wall": { "default": "mdi:led-strip-variant" } },
+    "number": { "sleep_timer": { "default": "mdi:sleep" } },
+    "select": {
+      "extension": { "default": "mdi:puzzle" },
+      "layout": { "default": "mdi:view-dashboard" }
+    },
+    "sensor": {
+      "content": { "default": "mdi:television-play" },
+      "frame_rate": { "default": "mdi:speedometer" },
+      "memory": { "default": "mdi:memory" }
+    },
+    "switch": { "night_mode": { "default": "mdi:weather-night" } }
+  },
+  "services": {
+    "hide_extension": { "service": "mdi:puzzle-remove" },
+    "show_extension": { "service": "mdi:puzzle-plus" },
+    "show_message": { "service": "mdi:message-text" }
+  }
+}

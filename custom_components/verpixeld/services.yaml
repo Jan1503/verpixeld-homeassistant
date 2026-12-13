@@ -1,0 +1,49 @@
+show_extension:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    extension:
+      required: true
+      example: Fireplace
+      selector:
+        text:
+    duration:
+      example: "02:00:00"
+      selector:
+        duration:
+    options:
+      example: '{"FlameSpeed": 40}'
+      selector:
+        object:
+hide_extension:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+show_message:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    message:
+      required: true
+      example: The washing machine is done
+      selector:
+        text:
+    title:
+      example: Laundry
+      selector:
+        text:
+    severity:
+      default: info
+      selector:
+        select:
+          translation_key: severity
+          options:
+            - info
+            - success
+            - warning
+            - error
