@@ -19,7 +19,7 @@ async def async_set_alarm(
     coordinator: VerpixeldCoordinator,
     wall: str,
     *,
-    time: time,  # noqa: A002 - the field of the action
+    time: time,
     name: str = DEFAULT_NAME,
     enabled: bool = True,
     days: list[str] | None = None,
