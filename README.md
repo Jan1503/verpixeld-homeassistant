@@ -9,10 +9,10 @@ Custom integration for LED walls driven by a [verpixeld](https://github.com/Jan1
 | Entity | What it does |
 |---|---|
 | **Light** | Wall on or off, brightness |
-| **Media player** | What plays, with cover; play, pause, next, volume, mute, seek. Sources are the saved radio stations. The media browser shows stations, favorites and the media of Home Assistant |
+| **Media player** | What plays, with cover; play, pause, next, volume, mute, seek. Sources are the saved radio stations. The media browser shows stations, favorites, remembered songs, presets, extensions, layouts and the media of Home Assistant |
 | **Camera** | Live picture of the wall |
 | **Select: Layout** | Load a saved layout |
-| **Select: Extension** | Put an extension over the whole wall, or take it away (`off`) |
+| **Select: Extension** | Put an extension or a preset over the whole wall, or take it away (`off`) |
 | **Notify** | Message as a toast at the bottom of the wall |
 | **Switch: Night mode schedule** | Follow the night schedule or not |
 | **Number: Sleep timer** | Minutes until the music stops |
@@ -26,10 +26,17 @@ They are aimed at the light of a wall.
 | Action | Fields |
 |---|---|
 | `verpixeld.show_extension` | `extension`, optional `duration` and `options` |
-| `verpixeld.hide_extension` | |
-| `verpixeld.show_message` | `message`, optional `title` and `severity` (`info`, `success`, `warning`, `error`) |
+| `verpixeld.show_camera` | `camera`, optional `title` and `duration` |
+| `verpixeld.show_image` | `image` (from the media browser, or an address), optional `title` and `duration` |
+| `verpixeld.hide_extension` | Takes away an extension, a camera or a picture |
+| `verpixeld.call_method` | `method`, optional `extension` and `arguments`: something a running extension offers, like the next picture |
+| `verpixeld.show_message` | `message`, optional `title`, `severity` (`info`, `success`, `warning`, `error`) and `duration` |
 
-An extension shown this way lies over the whole wall. The layout below goes on and is back when the extension ends. The host ends it by itself, also when Home Assistant restarts meanwhile. The schedule may change the layout below; a layout you pick ends it. The options are the parameters of the extension by their names in the API of the host (`/api/extensions/available`).
+What is shown this way lies over the whole wall. The layout below goes on and is back when it ends. The host ends it by itself, also when Home Assistant restarts meanwhile. The schedule may change the layout below; a layout you pick ends it. The options are the parameters of the extension by their names in the API of the host (`/api/extensions/available`). It is easier to use a preset.
+
+### Presets
+
+A preset is an extension with settings of its own, for example "Fireplace in the evening". **Settings → Devices & services → verpixeld → Add preset** asks for a name and an extension and then shows a form with all its settings. The preset stands under its name in the list **Extension**, in the media browser, and can be used in `verpixeld.show_extension`. Lists among the settings cannot be edited in the form.
 
 ```yaml
 # The fireplace for two hours, on a dimmed wall
@@ -49,6 +56,16 @@ An extension shown this way lies over the whole wall. The layout below goes on a
 ```
 
 ```yaml
+# Who is at the door, for a minute
+- action: verpixeld.show_camera
+  target:
+    entity_id: light.verpixeld_hallway
+  data:
+    camera: camera.front_door
+    duration: "00:01:00"
+```
+
+```yaml
 # A spoken message
 - action: tts.speak
   target:
@@ -62,7 +79,7 @@ An extension shown this way lies over the whole wall. The layout below goes on a
 
 - Home Assistant 2026.10 or newer
 - A verpixeld host. With version 2026.12.1 or newer changes arrive at once, the host is recognized when its address changes, and it ends what it shows for a while. Older ones work too, but are asked every five seconds.
-- The host must be able to reach Home Assistant if it should play media or speech from there. Set the local address under **Settings → System → Network**.
+- The host must be able to reach Home Assistant if it should play media or speech or show pictures from there. Cameras are read from their own stream where they have one, so the host must reach the camera too. Set the local address under **Settings → System → Network**.
 
 ## Installation
 

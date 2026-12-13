@@ -182,12 +182,12 @@ def _selector(p: Parameter) -> Any:
             return TextSelector(TextSelectorConfig(type=TextSelectorType.COLOR))
         case ParameterKind.TEXT:
             return TextSelector()
-    config = NumberSelectorConfig(step=1 if p.kind is ParameterKind.INTEGER else "any", mode=NumberSelectorMode.BOX)
+    whole = p.kind is ParameterKind.INTEGER
+    config = NumberSelectorConfig(step=1 if whole else "any", mode=NumberSelectorMode.BOX)
     if p.minimum is not None:
         config["min"] = p.minimum
     if p.maximum is not None:
         config["max"] = p.maximum
-    if p.kind is ParameterKind.INTEGER and p.minimum is not None and p.maximum is not None:
-        if p.maximum - p.minimum <= SLIDER_STEPS:
-            config["mode"] = NumberSelectorMode.SLIDER
+    if whole and p.minimum is not None and p.maximum is not None and p.maximum - p.minimum <= SLIDER_STEPS:
+        config["mode"] = NumberSelectorMode.SLIDER
     return NumberSelector(config)

@@ -9,6 +9,7 @@ from custom_components.verpixeld.const import DOMAIN
 from homeassistant.components.media_source import PlayMedia
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.network import NoURLAvailableError
 
 from .common import EXTENSION, LIGHT, act, settle, state
 from .host import FakeHost
@@ -68,8 +69,8 @@ async def test_show_camera(hass: HomeAssistant, host: FakeHost) -> None:
         await act(hass, "verpixeld.show_camera", LIGHT, camera=camera, title="Door")
         stream = f"http://ha.test:8123/api/camera_proxy_stream/{camera}?token=x"
         assert host.told(SHOW) == {"cameras": [stream], "title": "Door"}
-        hass.config.internal_url = None
-        with pytest.raises(HomeAssistantError):
+        own = patch("custom_components.verpixeld.sources.get_url", side_effect=NoURLAvailableError)
+        with own, pytest.raises(HomeAssistantError):
             await act(hass, "verpixeld.show_camera", LIGHT, camera=camera)
 
 
