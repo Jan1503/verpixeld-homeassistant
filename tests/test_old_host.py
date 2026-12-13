@@ -63,12 +63,11 @@ async def test_wall_refuses(hass: HomeAssistant, host: FakeHost) -> None:
     assert state(hass, LIGHT).state == "unavailable"
 
 
-@pytest.mark.usefixtures("running")
-async def test_update_makes_it_known(hass: HomeAssistant, running: MockConfigEntry, entry: MockConfigEntry, host: FakeHost) -> None:
+async def test_update_makes_it_known(hass: HomeAssistant, running: MockConfigEntry, host: FakeHost) -> None:
     """After an update of the host it is known by its id, and tells its changes."""
-    hass.config_entries.async_update_entry(entry, unique_id="host.test:5001")
+    hass.config_entries.async_update_entry(running, unique_id="host.test:5001")
     await later(hass, minutes=1)
-    assert entry.unique_id == "host.test:5001"
+    assert running.unique_id == "host.test:5001"
     issues = ir.async_get(hass)
     assert issues.async_get_issue(DOMAIN, f"old_host_{running.entry_id}")
     assert hass.states.get("switch.verpixeld_hallway_alarm") is None
@@ -77,8 +76,8 @@ async def test_update_makes_it_known(hass: HomeAssistant, running: MockConfigEnt
     await settle(hass)
     assert state(hass, "switch.verpixeld_hallway_alarm").state == "on"
     assert not issues.async_get_issue(DOMAIN, f"old_host_{running.entry_id}")
-    assert entry.unique_id == HOST_ID
-    assert entry.runtime_data.gets_events("hallway")
+    assert running.unique_id == HOST_ID
+    assert running.runtime_data.gets_events("hallway")
 
 
 @pytest.mark.usefixtures("running")
