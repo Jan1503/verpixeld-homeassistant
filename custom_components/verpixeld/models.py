@@ -79,6 +79,13 @@ class Media:
     muted: bool = False
     # Changes when the picture does.
     picture: str | None = None
+    # For the files of a folder.
+    shuffle: bool = False
+    repeat: bool = False
+    # Songs that wait.
+    queued: int = 0
+    # Messages can be heard over what plays.
+    announces: bool = False
 
     @classmethod
     def parse(cls, data: Json, at: datetime) -> Media:
@@ -99,6 +106,10 @@ class Media:
             volume=int(data.get("volume", 0)),
             muted=bool(data.get("muted")),
             picture=data.get("picture"),
+            shuffle=bool(data.get("shuffle")),
+            repeat=bool(data.get("repeat")),
+            queued=int(data.get("queued") or 0),
+            announces=bool(data.get("announces")),
         )
 
     @classmethod
@@ -227,6 +238,23 @@ class Choice:
             name=data["name"],
             audio="audio" in str(data.get("type", "")).casefold(),
             picture=data.get("thumbnail"),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Song:
+    """Something the music search found."""
+
+    title: str
+    artist: str
+    url: str
+    id: str = ""
+
+    @classmethod
+    def parse(cls, data: Json) -> Song:
+        """From the results of the search."""
+        return cls(
+            title=data.get("title") or "?", artist=data.get("artist") or "", url=data["url"], id=data.get("id") or ""
         )
 
 

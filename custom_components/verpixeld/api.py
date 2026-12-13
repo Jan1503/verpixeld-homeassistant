@@ -13,7 +13,7 @@ from urllib.parse import quote
 import aiohttp
 from yarl import URL
 
-from .models import Choice, Extension, Host, Json, Library
+from .models import Choice, Extension, Host, Json, Library, Song
 
 type Picture = tuple[bytes, str]
 
@@ -117,6 +117,12 @@ class VerpixeldClient:
         """The extensions, the same on all walls."""
         found = await self.get("/api/extensions/available", wall)
         return tuple(sorted((Extension.parse(x) for x in found), key=lambda e: e.name.casefold()))
+
+    async def search(self, wall: str, words: str, limit: int) -> list[Song]:
+        """Songs of YouTube Music."""
+        body = {"query": words, "maxResults": limit}
+        found = await self.post("/api/music/search", wall, body, timeout=PLAY_TIMEOUT)
+        return [Song.parse(s) for s in found.get("results", []) if s.get("url")]
 
     async def cover(self, wall: str) -> Picture | str | None:
         """Picture of what plays, or the address of one that is elsewhere."""

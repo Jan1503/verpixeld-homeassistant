@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from urllib.parse import parse_qsl, urlencode
 
 from homeassistant.components import media_source
-from homeassistant.components.media_player import BrowseError, BrowseMedia, MediaClass, MediaType
+from homeassistant.components.media_player import (
+    BrowseError,
+    BrowseMedia,
+    MediaClass,
+    MediaType,
+    SearchMedia,
+    SearchMediaQuery,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN
 from .coordinator import VerpixeldCoordinator
-from .models import Choice
+from .models import Choice, Json, Song
 
 STATION = "verpixeld:station:"
 FAVORITE = "verpixeld:favorite:"
@@ -19,6 +27,10 @@ SONG = "verpixeld:song:"
 PRESET = "verpixeld:preset:"
 EXTENSION = "verpixeld:extension:"
 LAYOUT = "verpixeld:layout:"
+# Followed by address, title and artist.
+FOUND = "verpixeld:found:"
+
+SEARCH_LIMIT = 20
 
 FOLDER = "verpixeld:folder:"
 
@@ -63,6 +75,38 @@ async def async_browse(
     return _folder(
         f"verpixeld {coordinator.data[wall_id].name}", "", MediaClass.DIRECTORY, [*own, *await _home_assistant(hass)]
     )
+
+
+async def async_search(coordinator: VerpixeldCoordinator, wall_id: str, query: SearchMediaQuery) -> SearchMedia:
+    """What the wall has under these words, then songs from the music search of the host."""
+    words = query.search_query.strip().casefold()
+    result: list[BrowseMedia] = []
+    if words:
+        own = [item for _, contents in FOLDERS.values() for item in contents(coordinator, wall_id)]
+        result += [item for item in own if words in item.title.casefold()]
+        songs = await coordinator.client.search(wall_id, query.search_query.strip(), SEARCH_LIMIT)
+        result += [_song(s) for s in songs]
+    if wanted := query.media_filter_classes:
+        # A song is music, whatever the asker calls it.
+        music = bool({MediaClass.MUSIC, MediaClass.TRACK} & set(wanted))
+        result = [
+            item
+            for item in result
+            if item.media_class in wanted or (music and item.media_class in (MediaClass.MUSIC, MediaClass.TRACK))
+        ]
+    return SearchMedia(result=result)
+
+
+def found_song(key: str) -> Json:
+    """Address, title and artist of a song from the search."""
+    return dict(parse_qsl(key))
+
+
+def _song(song: Song) -> BrowseMedia:
+    title = f"{song.artist} - {song.title}" if song.artist else song.title
+    key = urlencode({"url": song.url, "title": song.title, "artist": song.artist})
+    picture = f"https://i.ytimg.com/vi/{song.id}/mqdefault.jpg" if song.id else None
+    return _item(FOUND, key, title, MediaClass.TRACK, picture)
 
 
 async def _home_assistant(hass: HomeAssistant) -> list[BrowseMedia]:

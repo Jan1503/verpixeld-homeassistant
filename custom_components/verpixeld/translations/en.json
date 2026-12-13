@@ -237,6 +237,12 @@
     },
     "not_running": {
       "message": "This extension does not run, or it is not clear which one is meant. Running: {running}"
+    },
+    "cannot_wait": {
+      "message": "Only songs and files can wait in the queue."
+    },
+    "bad_volume": {
+      "message": "The volume of the message is a number from 0 to 100."
     }
   },
   "config_subentries": {

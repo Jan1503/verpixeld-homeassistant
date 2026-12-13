@@ -92,6 +92,8 @@ class FakeHost:
         self.thumbnail: str | None = None
         self.layouts = ["Morning", "Evening"]
         self.songs = ["Miles Davis - So What"]
+        self.announces = True
+        self.found = [{"id": "y1", "title": "So What", "artist": "Miles Davis", "url": "https://y.test/1"}]
         self.favorites = [
             {"id": "f1", "name": "Film", "type": "YouTube", "thumbnail": "https://video.test/1.jpg"},
             {"id": "f2", "name": "Song", "type": "NetworkAudio"},
@@ -193,6 +195,10 @@ class FakeHost:
                 "volume": media["volume"],
                 "muted": bool(media.get("isMuted")),
                 "picture": "1",
+                "shuffle": bool(media.get("shuffleMode")),
+                "repeat": bool(media.get("repeatMode")),
+                "queued": 2,
+                "announces": self.announces,
             },
             "sleepUntil": self.sleep_until,
             "lists": self.lists,
@@ -224,6 +230,8 @@ class FakeHost:
         if method.lower() != "get":
             self.sent.append((path, data))
             self.change(path, data)
+            if path == "/api/music/search":
+                return answer(json={"success": True, "results": self.found})
             return answer(json=ok())
         if path == "/api/state/events" and self.api:
             stream = EventStream(method, url)

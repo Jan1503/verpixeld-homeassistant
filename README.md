@@ -9,7 +9,7 @@ Custom integration for LED walls driven by a [verpixeld](https://github.com/Jan1
 | Entity | What it does |
 |---|---|
 | **Light** | Wall on or off, brightness |
-| **Media player** | What plays, with cover; play, pause, next, volume, mute, seek. Sources are the saved radio stations. The media browser shows stations, favorites, remembered songs, presets, extensions, layouts and the media of Home Assistant |
+| **Media player** | What plays, with cover; play, pause, next, volume, mute, seek, shuffle and repeat for folders. Songs can be searched and put in a queue, messages are heard over the music. Sources are the saved radio stations. The media browser shows stations, favorites, remembered songs, presets, extensions, layouts and the media of Home Assistant |
 | **Camera** | Live picture of the wall |
 | **Select: Layout** | Load a saved layout |
 | **Select: Extension** | Put an extension or a preset over the whole wall, or take it away (`off`) |
@@ -75,6 +75,33 @@ A preset is an extension with settings of its own, for example "Fireplace in the
     message: The washing machine is done
 ```
 
+```yaml
+# A song for later, found by its name
+- action: media_player.play_media
+  target:
+    entity_id: media_player.verpixeld_hallway_player
+  data:
+    media_content_type: music
+    media_content_id: Miles Davis So What
+    enqueue: add
+```
+
+### Announcements
+
+Speech (`tts.speak`) and everything played with `announce: true` is heard over what plays: music, film or radio gets quiet, goes on underneath and is loud again afterwards. This needs an audio panel that plays the sound of the wall; without one the message replaces what plays. The message can have its own volume in percent:
+
+```yaml
+- action: media_player.play_media
+  target:
+    entity_id: media_player.verpixeld_hallway_player
+  data:
+    media_content_type: music
+    media_content_id: media-source://tts/tts.home_assistant_cloud?message=Dinner+is+ready
+    announce: true
+    extra:
+      volume: 60
+```
+
 ## Requirements
 
 - Home Assistant 2026.10 or newer
@@ -98,7 +125,7 @@ The host can also announce its walls over MQTT (**Expose as HA device**). Both w
 - Every wall sends its changes, so a button at the panel is seen in Home Assistant at once. If that connection breaks, the state is read every five seconds until it is back.
 - With a host from before 2026.12.1 the timer of `show_extension` runs in Home Assistant. After a restart of Home Assistant the extension stays until you take it away.
 - If the host gets another address, use **Reconfigure** on the page of the integration, or add the host again with the new address. Devices and entities stay.
-- Speech and music replace what plays; the radio does not come back by itself.
+- The queue takes songs and files. Radio stations and favorites start at once and cannot wait in it.
 - A wall you add at the host appears by itself. The device of a wall you removed goes away.
 - **Download diagnostics** on the page of the integration gives a report for bug reports. It holds no addresses, names or titles.
 

@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from homeassistant.components.media_player import BrowseError
 from homeassistant.components.media_source import PlayMedia
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
@@ -113,9 +113,9 @@ async def test_play_media(hass: HomeAssistant, host: FakeHost) -> None:
     await play(hass, "verpixeld:favorite:f1")
     await play(hass, "Miles Davis")
     assert host.paths() == ["/api/radio/stations/s1/play", "/api/favorites/f1/play", "/api/music/play"]
-    assert host.told("/api/music/play") == {"query": "Miles Davis"}
+    assert host.told("/api/music/play") == {"query": "Miles Davis", "audioOnly": True}
     await play(hass, "verpixeld:song:Jazz: Live")
-    assert host.told("/api/music/play") == {"query": "Jazz: Live"}
+    assert host.told("/api/music/play") == {"query": "Jazz: Live", "audioOnly": True}
     await play(hass, "verpixeld:layout:Evening", "app")
     await play(hass, "verpixeld:extension:Fireplace", "app")
     assert host.paths()[-2:] == ["/api/layout/load/Evening", "/api/show"]
@@ -128,6 +128,83 @@ async def test_play_media(hass: HomeAssistant, host: FakeHost) -> None:
     with patch("homeassistant.components.media_source.async_resolve_media", return_value=found):
         await play(hass, "media-source://tts/x")
     assert host.told("/api/youtube/play") == {"url": "https://files.test/speech", "audioOnly": True}
+
+
+async def test_queue(hass: HomeAssistant, host: FakeHost) -> None:
+    """Songs and files can wait, the rest cannot."""
+    await play(hass, "https://files.test/a.mp3", "music", enqueue="add", extra={"title": "A"})
+    assert host.told("/api/music/queue") == {
+        "url": "https://files.test/a.mp3",
+        "title": "A",
+        "where": "last",
+        "sound": True,
+    }
+    await play(hass, "Miles Davis", "video", enqueue="next")
+    assert host.told("/api/music/queue") == {"query": "Miles Davis", "where": "next", "sound": False}
+    await play(hass, "verpixeld:song:So What", enqueue="replace")
+    assert host.paths()[-2:] == ["/api/music/queue/clear", "/api/music/queue"]
+    assert host.told("/api/music/queue")["where"] == "now"
+    await play(hass, "verpixeld:station:s1", enqueue="play")
+    assert host.paths()[-1] == "/api/radio/stations/s1/play"
+    with pytest.raises(ServiceValidationError):
+        await play(hass, "verpixeld:station:s1", enqueue="add")
+    assert state(hass, PLAYER).attributes["queued"] == 2
+
+
+async def test_shuffle_and_repeat(hass: HomeAssistant, host: FakeHost) -> None:
+    """For the files of a folder."""
+    assert (state(hass, PLAYER).attributes["shuffle"], state(hass, PLAYER).attributes["repeat"]) == (False, "off")
+    await act(hass, "media_player.shuffle_set", PLAYER, shuffle=True)
+    await act(hass, "media_player.repeat_set", PLAYER, repeat="all")
+    assert host.paths() == ["/api/media/playlist/shuffle?enabled=true", "/api/media/playlist/repeat?enabled=true"]
+
+
+async def test_announce(hass: HomeAssistant, host: FakeHost) -> None:
+    """Over what plays, or instead of it where no audio panel is."""
+    url = "https://files.test/speech.mp3"
+    await play(hass, url, announce=True, extra={"volume": 60})
+    assert host.told("/api/announce") == {"url": url, "volume": 60}
+    await play(hass, url, announce=True)
+    assert host.told("/api/announce") == {"url": url}
+    with pytest.raises(ServiceValidationError):
+        await play(hass, url, announce=True, extra={"volume": "loud"})
+    host.announces = False
+    host.tell()
+    await settle(hass)
+    await play(hass, url, announce=True)
+    assert host.told("/api/youtube/play") == {"url": url, "audioOnly": True}
+
+
+async def test_search(hass: HomeAssistant, host: FakeHost) -> None:
+    """Own things first, then songs that can be played as found."""
+
+    async def search(words: str, **more: Any) -> list[Any]:
+        answer = await hass.services.async_call(
+            "media_player",
+            "search_media",
+            {"entity_id": PLAYER, "search_query": words, **more},
+            blocking=True,
+            return_response=True,
+        )
+        assert answer
+        found: Any = answer[PLAYER]
+        return list(found.result)
+
+    found = await search("so what")
+    assert [x.title for x in found] == ["Miles Davis - So What", "Miles Davis - So What"]
+    assert found[1].thumbnail == "https://i.ytimg.com/vi/y1/mqdefault.jpg"
+    await play(hass, found[1].media_content_id)
+    song = {"url": "https://y.test/1", "title": "So What", "artist": "Miles Davis"}
+    assert host.told("/api/music/play") == {**song, "audioOnly": True}
+    await play(hass, found[1].media_content_id, enqueue="add")
+    assert host.told("/api/music/queue") == {**song, "where": "last", "sound": True}
+
+    assert [x.title for x in await search("FIRE")][0] == "Fireplace"
+    assert [x.title for x in await search("fire", media_filter_classes=["music"])] == ["Miles Davis - So What"]
+    assert await search(" ") == []
+    host.refuse["/api/music/search"] = "broken"
+    with pytest.raises(HomeAssistantError):
+        await search("jazz")
 
 
 async def test_browse(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:

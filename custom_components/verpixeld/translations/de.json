@@ -237,6 +237,12 @@
     },
     "not_running": {
       "message": "Diese Extension läuft nicht, oder es ist nicht klar, welche gemeint ist. Es laufen: {running}"
+    },
+    "cannot_wait": {
+      "message": "Nur Lieder und Dateien können in der Warteschlange stehen."
+    },
+    "bad_volume": {
+      "message": "Die Lautstärke der Durchsage ist eine Zahl von 0 bis 100."
     }
   },
   "config_subentries": {
