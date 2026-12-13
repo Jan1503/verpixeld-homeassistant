@@ -32,6 +32,8 @@ EXTENSIONS: list[Json] = [
             parameter("Logs", "Boolean", True),
             parameter("Scene", "FireScene", 0, isEnum=True, enumValues=["Stove", "Camp"]),
             parameter("Glow", "SKColor", "#FF8000"),
+            parameter("Smoke", "SKColor", "#FF203040"),
+            parameter("Shadow", "SKColor", "#80000000"),
             parameter("Caption", "String", ""),
             parameter("Sources", "List`1", None),
             parameter("Frames", "Int32", 0, isReadOnly=True),

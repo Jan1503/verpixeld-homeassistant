@@ -350,6 +350,9 @@ class Parameter:
         default = data.get("defaultValue")
         if choices and isinstance(default, int):
             default = choices[default] if 0 <= default < len(choices) else None
+        if kind is ParameterKind.COLOR and isinstance(default, str) and len(default) == 9 and default[1:3] == "FF":
+            # Opaque, which the form takes for granted.
+            default = f"#{default[3:]}"
         return cls(
             name=data["name"],
             label=data.get("displayName") or data["name"],

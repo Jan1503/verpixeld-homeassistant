@@ -17,6 +17,8 @@ DEFAULTS = {
     "Logs": True,
     "Scene": "Stove",
     "Glow": "#FF8000",
+    "Smoke": "#203040",
+    "Shadow": "#80000000",
     "LogSize": 1,
     "FlameSize": 1,
 }
@@ -33,7 +35,7 @@ async def add(hass: HomeAssistant, entry: MockConfigEntry, name: str, **options:
     flow = await start(hass, entry)
     form = await configure(flow["flow_id"], {"name": name, "extension": "Fireplace"})
     assert form["step_id"] == "options"
-    assert [str(key) for key in form["data_schema"].schema] == [*list(DEFAULTS)[:6], "Caption", "LogSize", "FlameSize"]
+    assert [str(key) for key in form["data_schema"].schema] == [*list(DEFAULTS)[:8], "Caption", "LogSize", "FlameSize"]
     done = await configure(flow["flow_id"], DEFAULTS | {k.replace("_", " "): v for k, v in options.items()})
     await settle(hass)
     return done

@@ -179,7 +179,9 @@ def _selector(p: Parameter) -> Any:
         case ParameterKind.CHOICE:
             return SelectSelector(SelectSelectorConfig(options=list(p.choices), mode=SelectSelectorMode.DROPDOWN))
         case ParameterKind.COLOR:
-            return TextSelector(TextSelectorConfig(type=TextSelectorType.COLOR))
+            # A picker has no transparency (#AARRGGBB), so such a color is typed.
+            plain = p.default is None or len(p.default) == 7
+            return TextSelector(TextSelectorConfig(type=TextSelectorType.COLOR if plain else TextSelectorType.TEXT))
         case ParameterKind.TEXT:
             return TextSelector()
     whole = p.kind is ParameterKind.INTEGER
