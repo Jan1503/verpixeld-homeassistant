@@ -103,7 +103,8 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
             known = next((d for d in self.dashboards if wanted in (d.title.casefold(), d.path.casefold())), None)
             name, title = (known.path, known.title) if known else (name.strip(), name.strip())
         options = {"Dashboard": name, **({"View": view} if view else {})}
-        return Preset(id=f"dashboard:{name}", name=f"Dashboard: {title}", extension=DASHBOARD_EXTENSION, options=options)
+        key, label = f"dashboard:{name}", f"Dashboard: {title}"
+        return Preset(id=key, name=label, extension=DASHBOARD_EXTENSION, options=options)
 
     def find_show(self, name: str) -> Preset:
         """A preset or an extension, without regard to capitals."""
