@@ -32,6 +32,14 @@ show_dashboard:
       example: Energy
       selector:
         text:
+    interval:
+      example: 30
+      selector:
+        number:
+          min: 0
+          max: 3600
+          mode: box
+          unit_of_measurement: s
     duration:
       example: "00:10:00"
       selector:

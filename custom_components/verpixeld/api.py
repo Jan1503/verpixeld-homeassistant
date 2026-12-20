@@ -116,7 +116,14 @@ class VerpixeldClient:
     async def dashboards(self, wall: str) -> tuple[Dashboard, ...]:
         """The dashboards a wall can show, the same on all walls."""
         found = await self.get("/api/homeassistant/dashboards", wall)
-        return tuple(Dashboard(path=x["path"], title=x["title"]) for x in found)
+        return tuple(
+            Dashboard(
+                path=x["path"],
+                title=x["title"],
+                views=tuple(Choice(id=v["view"], name=v["title"]) for v in x.get("views", ())),
+            )
+            for x in found
+        )
 
     async def extensions(self, wall: str) -> tuple[Extension, ...]:
         """The extensions, the same on all walls."""

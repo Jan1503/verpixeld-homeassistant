@@ -191,6 +191,10 @@
           "name": "View",
           "description": "Title, address or number of one view. Without it all views are shown in turn."
         },
+        "interval": {
+          "name": "Turn after",
+          "description": "How long each view stays before the next one comes. 0 does not turn. Without it 15 seconds."
+        },
         "duration": {
           "name": "Duration",
           "description": "How long it is shown. Without it until it is hidden."

@@ -303,6 +303,8 @@ class Dashboard:
     # Empty for the default one.
     path: str
     title: str
+    # Views to pick from, each with what the host finds it by.
+    views: tuple[Choice, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

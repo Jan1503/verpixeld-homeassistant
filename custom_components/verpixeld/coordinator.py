@@ -93,18 +93,24 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
     def shows_by_name(self) -> dict[str, Preset]:
         """Everything that can be put over a wall: presets first, then dashboards, then extensions."""
         plain = (Preset(name=e.name, extension=e.name) for e in self.extensions)
-        boards = (self.dashboard(d.path, d.title) for d in self.dashboards)
-        return {p.name: p for p in (*self.presets, *boards, *plain)}
+        return {p.name: p for p in (*self.presets, *self.boards, *plain)}
 
-    def dashboard(self, name: str, title: str | None = None, view: str = "") -> Preset:
+    @property
+    def boards(self) -> list[Preset]:
+        """Every dashboard, followed by its views if there are several."""
+        found = []
+        for board in self.dashboards:
+            found.append(_board(board.path, board.title))
+            if len(board.views) > 1:
+                found += [_board(board.path, f"{board.title} - {v.name}", v.id) for v in board.views]
+        return found
+
+    def dashboard(self, name: str, view: str = "") -> Preset:
         """A dashboard by its title or address, all its views or one."""
-        if title is None:
-            wanted = name.strip().casefold()
-            known = next((d for d in self.dashboards if wanted in (d.title.casefold(), d.path.casefold())), None)
-            name, title = (known.path, known.title) if known else (name.strip(), name.strip())
-        options = {"Dashboard": name, **({"View": view} if view else {})}
-        key, label = f"dashboard:{name}", f"Dashboard: {title}"
-        return Preset(id=key, name=label, extension=DASHBOARD_EXTENSION, options=options)
+        wanted = name.strip().casefold()
+        known = next((d for d in self.dashboards if wanted in (d.title.casefold(), d.path.casefold())), None)
+        path, title = (known.path, known.title) if known else (name.strip(), name.strip())
+        return _board(path, title, view)
 
     def find_show(self, name: str) -> Preset:
         """A preset or an extension, without regard to capitals."""
@@ -258,3 +264,9 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
         # The wall restarts, or the host is away: find out, and ask more often until events come again.
         self.update_interval = POLL_INTERVAL
         await self.async_request_refresh()
+
+
+def _board(path: str, title: str, view: str = "") -> Preset:
+    options = {"Dashboard": path, **({"View": view} if view else {})}
+    key = f"dashboard:{path}/{view}"
+    return Preset(id=key, name=f"Dashboard: {title}", extension=DASHBOARD_EXTENSION, options=options)

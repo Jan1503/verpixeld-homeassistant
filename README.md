@@ -31,7 +31,7 @@ They are aimed at the light of a wall.
 | Action | Fields |
 |---|---|
 | `verpixeld.show_extension` | `extension`, optional `duration` and `options` |
-| `verpixeld.show_dashboard` | `dashboard` (title or address), optional `view` and `duration` |
+| `verpixeld.show_dashboard` | `dashboard` (title or address), optional `view`, `interval` and `duration` |
 | `verpixeld.show_entities` | `entities`, optional `title`, `graphs` and `duration` |
 | `verpixeld.show_camera` | `camera`, optional `title` and `duration` |
 | `verpixeld.show_image` | `image` (from the media browser, or an address), optional `title` and `duration` |
@@ -48,6 +48,7 @@ Make a dashboard in Home Assistant as you always do, and the wall shows it: **Se
 
 - **Arranging:** the order, the width and the sections come from Home Assistant. A wall cannot scroll, so everything is made as large as it fits. If that would be too small to read, it goes to several pages that take turns, and so do several views.
 - **Cards it knows:** tile, entity, sensor, light, button, heading with badges, entities, glance, gauge, history graph, weather forecast, thermostat, media control, clock, markdown without templates, and grids, stacks and conditional cards. Conditions for visibility count on the wall too. Cards from HACS are drawn as a tile, a list or a graph of their entities. Anything else leaves a gray note, and a view of nothing but such cards is left out.
+- **Several views** are shown in turn, 15 seconds each. The list also has every view by itself (`Dashboard: Home - Energy`), which then stays. For another pace, or none, use `interval` in the action, or a preset of **HA Dashboard** with its own *Seconds Per Page* (0 = no turning). Picking views needs verpixeld 2026.12.4.
 - **To keep it there,** put the extension **HA Dashboard** into a layout of the wall instead.
 - A dashboard that Home Assistant makes by itself has no cards of its own. Use **Take control** first, or a new one.
 

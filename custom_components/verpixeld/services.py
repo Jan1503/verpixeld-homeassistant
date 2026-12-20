@@ -24,6 +24,7 @@ ACTIONS: dict[str, VolDictType | None] = {
     "show_dashboard": {
         vol.Required("dashboard"): cv.string,
         vol.Optional("view"): cv.string,
+        vol.Optional("interval"): vol.All(vol.Coerce(int), vol.Range(min=0, max=3600)),
         vol.Optional("duration"): cv.positive_time_period,
     },
     "show_entities": {

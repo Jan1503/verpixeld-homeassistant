@@ -191,6 +191,10 @@
           "name": "Ansicht",
           "description": "Titel, Adresse oder Nummer einer Ansicht. Ohne Angabe wechseln alle Ansichten durch."
         },
+        "interval": {
+          "name": "Wechsel nach",
+          "description": "Wie lange jede Ansicht bleibt, bevor die nächste kommt. 0 wechselt nicht. Ohne Angabe 15 Sekunden."
+        },
         "duration": {
           "name": "Dauer",
           "description": "Wie lange es gezeigt wird. Ohne Angabe, bis es ausgeblendet wird."

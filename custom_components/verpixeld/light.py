@@ -74,12 +74,15 @@ class WallLight(WallEntity, LightEntity):
         async with self.telling():
             await self.coordinator.shows.extension(self.wall_id, preset, options, duration)
 
-    async def async_show_dashboard(self, dashboard: str, view: str = "", duration: timedelta | None = None) -> None:
+    async def async_show_dashboard(
+        self, dashboard: str, view: str = "", interval: int | None = None, duration: timedelta | None = None
+    ) -> None:
         """A dashboard of Home Assistant over the layout."""
         self.needs(3)
         async with self.telling():
-            preset = self.coordinator.dashboard(dashboard, view=view)
-            await self.coordinator.shows.extension(self.wall_id, preset, duration=duration)
+            preset = self.coordinator.dashboard(dashboard, view)
+            options = None if interval is None else {"SecondsPerPage": interval}
+            await self.coordinator.shows.extension(self.wall_id, preset, options, duration)
 
     async def async_show_entities(
         self, entities: list[str], graphs: bool, title: str = "", duration: timedelta | None = None

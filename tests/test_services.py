@@ -65,8 +65,23 @@ async def test_show_dashboard(hass: HomeAssistant, host: FakeHost) -> None:
     await act(hass, "verpixeld.show_dashboard", LIGHT, dashboard="wall ", view="Energy", duration="00:10:00")
     config = {"Dashboard": "dashboard-wall", "View": "Energy"}
     assert host.told(SHOW) == board | {"config": config, "seconds": 600}
+    await act(hass, "verpixeld.show_dashboard", LIGHT, dashboard="Wall", interval=0)
+    assert host.told(SHOW)["config"] == {"Dashboard": "dashboard-wall", "SecondsPerPage": 0}
     await act(hass, "verpixeld.show_dashboard", LIGHT, dashboard="dashboard-new")
     assert host.told(SHOW)["config"] == {"Dashboard": "dashboard-new"}
+
+
+async def test_views_of_a_dashboard(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHost) -> None:
+    """Each one can be picked if there are several."""
+    host.dashboards[0]["views"] = [{"title": "Only", "view": "only"}]
+    host.dashboards[1]["views"] = [{"title": "Energy", "view": "power"}, {"title": "Garden", "view": "2"}]
+    await hass.config_entries.async_setup(entry.entry_id)
+    await settle(hass)
+    names = [x for x in state(hass, EXTENSION).attributes["options"] if x.startswith("Dashboard")]
+    wall = "Dashboard: Wall"
+    assert names == ["Dashboard: Overview", wall, f"{wall} - Energy", f"{wall} - Garden"]
+    await act(hass, "select.select_option", EXTENSION, option=f"{wall} - Energy")
+    assert host.told(SHOW)["config"] == {"Dashboard": "dashboard-wall", "View": "power"}
 
 
 @pytest.mark.usefixtures("running")

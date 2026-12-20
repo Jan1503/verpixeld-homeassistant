@@ -44,9 +44,7 @@ FOLDERS: dict[str, tuple[MediaClass, Contents]] = {
     "dashboards": (
         MediaClass.APP,
         lambda c, wall: (
-            _item(EXTENSION, p.name, d.title, MediaClass.APP)
-            for d in c.dashboards
-            for p in [c.dashboard(d.path, d.title)]
+            _item(EXTENSION, p.name, p.name.removeprefix("Dashboard: "), MediaClass.APP) for p in c.boards
         ),
     ),
     "presets": (MediaClass.APP, lambda c, wall: (_item(PRESET, p.id, p.name, MediaClass.APP) for p in c.presets)),
