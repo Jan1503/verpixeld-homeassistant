@@ -142,6 +142,7 @@
         "radio": "Radio",
         "favorites": "Favorites",
         "songs": "Remembered songs",
+        "dashboards": "Dashboards",
         "presets": "Presets",
         "extensions": "Extensions",
         "layouts": "Layouts"
@@ -175,6 +176,46 @@
         "options": {
           "name": "Options",
           "description": "Parameters of the extension, for example FlameSpeed: 40. What is missing keeps its default."
+        }
+      }
+    },
+    "show_dashboard": {
+      "name": "Show dashboard",
+      "description": "Puts a dashboard of Home Assistant over the whole wall. The layout below stays and is back afterwards.",
+      "fields": {
+        "dashboard": {
+          "name": "Dashboard",
+          "description": "Title or address, for example dashboard-wall."
+        },
+        "view": {
+          "name": "View",
+          "description": "Title, address or number of one view. Without it all views are shown in turn."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long it is shown. Without it until it is hidden."
+        }
+      }
+    },
+    "show_entities": {
+      "name": "Show entities",
+      "description": "Puts the states of entities over the whole wall, as large as they fit.",
+      "fields": {
+        "entities": {
+          "name": "Entities",
+          "description": "What to show, in this order."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Heading above them."
+        },
+        "graphs": {
+          "name": "Graphs",
+          "description": "Draw the last hours behind numbers."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long they are shown. Without it until they are hidden."
         }
       }
     },
@@ -374,7 +415,7 @@
   "issues": {
     "old_host": {
       "title": "The verpixeld host is too old",
-      "description": "The host at {url} works, but alarm clock, queue, announcements, cameras and pictures need verpixeld {needed} or newer. Update the host; the rest appears by itself."
+      "description": "The host at {url} works, but alarm clock, queue, announcements, cameras, pictures and dashboards need verpixeld {needed} or newer. Update the host; the rest appears by itself."
     }
   }
 }

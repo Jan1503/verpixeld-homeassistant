@@ -20,5 +20,8 @@ OPTION_OFF = "off"
 SUBENTRY_PRESET = "preset"
 
 # What the host has to know for everything in here, and the version that does.
-NEEDED_API = 2
-NEEDED_VERSION = "2026.12.1"
+NEEDED_API = 3
+NEEDED_VERSION = "2026.12.2"
+
+# The extension of the host that draws dashboards and lists of entities.
+DASHBOARD_EXTENSION = "HA Dashboard"

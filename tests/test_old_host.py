@@ -71,7 +71,7 @@ async def test_update_makes_it_known(hass: HomeAssistant, running: MockConfigEnt
     issues = ir.async_get(hass)
     assert issues.async_get_issue(DOMAIN, f"old_host_{running.entry_id}")
     assert hass.states.get("switch.verpixeld_hallway_alarm") is None
-    host.api = 2
+    host.api = 3
     await later(hass, minutes=2)
     await settle(hass)
     assert state(hass, "switch.verpixeld_hallway_alarm").state == "on"

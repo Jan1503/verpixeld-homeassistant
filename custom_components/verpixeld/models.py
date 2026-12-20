@@ -297,6 +297,15 @@ class Song:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Dashboard:
+    """A dashboard of the Home Assistant the host is connected to."""
+
+    # Empty for the default one.
+    path: str
+    title: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Library:
     """What a wall has stored. Changes rarely."""
 

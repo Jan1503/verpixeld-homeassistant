@@ -21,6 +21,17 @@ ACTIONS: dict[str, VolDictType | None] = {
         vol.Optional("duration"): cv.positive_time_period,
         vol.Optional("options"): dict,
     },
+    "show_dashboard": {
+        vol.Required("dashboard"): cv.string,
+        vol.Optional("view"): cv.string,
+        vol.Optional("duration"): cv.positive_time_period,
+    },
+    "show_entities": {
+        vol.Required("entities"): cv.entity_ids,
+        vol.Optional("title"): cv.string,
+        vol.Optional("graphs", default=True): cv.boolean,
+        vol.Optional("duration"): cv.positive_time_period,
+    },
     "show_camera": {
         vol.Required("camera"): cv.entity_domain("camera"),
         vol.Optional("title"): cv.string,

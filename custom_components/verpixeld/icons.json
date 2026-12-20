@@ -75,6 +75,12 @@
     "show_extension": {
       "service": "mdi:puzzle-plus"
     },
+    "show_dashboard": {
+      "service": "mdi:view-dashboard"
+    },
+    "show_entities": {
+      "service": "mdi:format-list-bulleted"
+    },
     "show_message": {
       "service": "mdi:message-text"
     },

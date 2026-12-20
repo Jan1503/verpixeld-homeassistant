@@ -18,6 +18,7 @@ from . import const
 from .api import VerpixeldClient, VerpixeldError
 from .const import (
     CHECK_INTERVAL,
+    DASHBOARD_EXTENSION,
     DOMAIN,
     EXTENSIONS_INTERVAL,
     LIBRARY_INTERVAL,
@@ -26,7 +27,7 @@ from .const import (
     NEEDED_VERSION,
     POLL_INTERVAL,
 )
-from .models import Choice, Extension, Host, Json, Library, Wall
+from .models import Choice, Dashboard, Extension, Host, Json, Library, Wall
 from .old_host import OldShows, read_wall
 from .presets import Preset, presets_of
 from .show import Shows
@@ -65,6 +66,7 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
         self.shows = Shows(client, self.old_shows)
         self.stations: tuple[Choice, ...] = ()
         self.extensions: tuple[Extension, ...] = ()
+        self.dashboards: tuple[Dashboard, ...] = ()
         # Walls as in the list of the host, and the state each one last sent with the time of its arrival.
         self._listed: dict[str, Wall] = {}
         self._events: dict[str, tuple[Json, datetime]] = {}
@@ -89,9 +91,19 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
 
     @property
     def shows_by_name(self) -> dict[str, Preset]:
-        """Everything that can be put over a wall: presets first, then extensions as they come."""
+        """Everything that can be put over a wall: presets first, then dashboards, then extensions as they come."""
         plain = (Preset(name=e.name, extension=e.name) for e in self.extensions)
-        return {p.name: p for p in (*self.presets, *plain)}
+        boards = (self.dashboard(d.path, d.title) for d in self.dashboards)
+        return {p.name: p for p in (*self.presets, *boards, *plain)}
+
+    def dashboard(self, name: str, title: str | None = None, view: str = "") -> Preset:
+        """A dashboard by its title or address, all its views or one."""
+        if title is None:
+            wanted = name.strip().casefold()
+            known = next((d for d in self.dashboards if wanted in (d.title.casefold(), d.path.casefold())), None)
+            name, title = (known.path, known.title) if known else (name.strip(), name.strip())
+        options = {"Dashboard": name, **({"View": view} if view else {})}
+        return Preset(id=f"dashboard:{name}", name=f"Dashboard: {title}", extension=DASHBOARD_EXTENSION, options=options)
 
     def find_show(self, name: str) -> Preset:
         """A preset or an extension, without regard to capitals."""
@@ -165,6 +177,8 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
                 self._library_marks[wall.id] = wall.lists
             if stale:
                 self.stations = await self.client.stations()
+                if self.can(3):
+                    self.dashboards = await self.client.dashboards(stale[0].id)
                 self._library_at = now
             if walls and (not self._extensions_at or now - self._extensions_at >= EXTENSIONS_INTERVAL):
                 self.extensions = await self.client.extensions(walls[0].id)

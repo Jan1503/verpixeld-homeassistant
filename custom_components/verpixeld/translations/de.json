@@ -142,6 +142,7 @@
         "radio": "Radio",
         "favorites": "Favoriten",
         "songs": "Gemerkte Lieder",
+        "dashboards": "Dashboards",
         "presets": "Vorlagen",
         "extensions": "Extensions",
         "layouts": "Layouts"
@@ -175,6 +176,46 @@
         "options": {
           "name": "Optionen",
           "description": "Parameter der Extension, zum Beispiel FlameSpeed: 40. Was fehlt, behält seinen Standardwert."
+        }
+      }
+    },
+    "show_dashboard": {
+      "name": "Dashboard zeigen",
+      "description": "Legt ein Dashboard von Home Assistant über die ganze Wand. Das Layout darunter bleibt und ist danach wieder da.",
+      "fields": {
+        "dashboard": {
+          "name": "Dashboard",
+          "description": "Titel oder Adresse, zum Beispiel dashboard-wand."
+        },
+        "view": {
+          "name": "Ansicht",
+          "description": "Titel, Adresse oder Nummer einer Ansicht. Ohne Angabe wechseln alle Ansichten durch."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange es gezeigt wird. Ohne Angabe, bis es ausgeblendet wird."
+        }
+      }
+    },
+    "show_entities": {
+      "name": "Entitäten zeigen",
+      "description": "Legt die Werte von Entitäten über die ganze Wand, so groß sie passen.",
+      "fields": {
+        "entities": {
+          "name": "Entitäten",
+          "description": "Was gezeigt wird, in dieser Reihenfolge."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Überschrift darüber."
+        },
+        "graphs": {
+          "name": "Verlauf",
+          "description": "Zeichnet die letzten Stunden hinter Zahlen."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange sie gezeigt werden. Ohne Angabe, bis sie ausgeblendet werden."
         }
       }
     },
@@ -374,7 +415,7 @@
   "issues": {
     "old_host": {
       "title": "Der verpixeld-Host ist zu alt",
-      "description": "Der Host unter {url} funktioniert, aber Wecker, Warteschlange, Durchsagen, Kameras und Bilder brauchen verpixeld {needed} oder neuer. Aktualisiere den Host, der Rest erscheint dann von selbst."
+      "description": "Der Host unter {url} funktioniert, aber Wecker, Warteschlange, Durchsagen, Kameras, Bilder und Dashboards brauchen verpixeld {needed} oder neuer. Aktualisiere den Host, der Rest erscheint dann von selbst."
     }
   }
 }

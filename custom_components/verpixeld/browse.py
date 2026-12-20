@@ -41,6 +41,14 @@ FOLDERS: dict[str, tuple[MediaClass, Contents]] = {
     "radio": (MediaClass.MUSIC, lambda c, wall: (choice_item(STATION, s) for s in c.stations)),
     "favorites": (MediaClass.VIDEO, lambda c, wall: (choice_item(FAVORITE, f) for f in c.library(wall).favorites)),
     "songs": (MediaClass.MUSIC, lambda c, wall: (_item(SONG, s, s, MediaClass.TRACK) for s in c.library(wall).songs)),
+    "dashboards": (
+        MediaClass.APP,
+        lambda c, wall: (
+            _item(EXTENSION, p.name, d.title, MediaClass.APP)
+            for d in c.dashboards
+            for p in [c.dashboard(d.path, d.title)]
+        ),
+    ),
     "presets": (MediaClass.APP, lambda c, wall: (_item(PRESET, p.id, p.name, MediaClass.APP) for p in c.presets)),
     "extensions": (
         MediaClass.APP,

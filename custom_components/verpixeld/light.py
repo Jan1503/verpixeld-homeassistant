@@ -12,10 +12,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .alarms import async_set_alarm
 from .api import part
-from .const import DOMAIN
+from .const import DASHBOARD_EXTENSION, DOMAIN
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
 from .models import OLD_SHOW_CANVAS, SHOW_CANVAS, Json
+from .presets import Preset
 from .sources import camera_addresses, media_address
 
 PARALLEL_UPDATES = 1
@@ -72,6 +73,23 @@ class WallLight(WallEntity, LightEntity):
         preset = self.coordinator.find_show(extension)
         async with self.telling():
             await self.coordinator.shows.extension(self.wall_id, preset, options, duration)
+
+    async def async_show_dashboard(self, dashboard: str, view: str = "", duration: timedelta | None = None) -> None:
+        """A dashboard of Home Assistant over the layout."""
+        self.needs(3)
+        async with self.telling():
+            preset = self.coordinator.dashboard(dashboard, view=view)
+            await self.coordinator.shows.extension(self.wall_id, preset, duration=duration)
+
+    async def async_show_entities(
+        self, entities: list[str], graphs: bool, title: str = "", duration: timedelta | None = None
+    ) -> None:
+        """States over the layout, arranged by the host."""
+        self.needs(3)
+        options: Json = {"Entities": ", ".join(entities), "Title": title, "ShowGraphs": graphs}
+        preset = Preset(id="entities", name=title or "Home Assistant", extension=DASHBOARD_EXTENSION, options=options)
+        async with self.telling():
+            await self.coordinator.shows.extension(self.wall_id, preset, duration=duration)
 
     async def async_show_camera(self, camera: str, title: str | None = None, duration: timedelta | None = None) -> None:
         """A camera over the layout."""

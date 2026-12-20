@@ -13,7 +13,7 @@ from urllib.parse import quote
 import aiohttp
 from yarl import URL
 
-from .models import Choice, Extension, Host, Json, Library, Song
+from .models import Choice, Dashboard, Extension, Host, Json, Library, Song
 
 type Picture = tuple[bytes, str]
 
@@ -112,6 +112,11 @@ class VerpixeldClient:
     async def stations(self) -> tuple[Choice, ...]:
         """Saved radio stations, the same on all walls."""
         return tuple(Choice.station(s) for s in (await self.get("/api/radio/stations")).get("stations", []))
+
+    async def dashboards(self, wall: str) -> tuple[Dashboard, ...]:
+        """The dashboards a wall can show, the same on all walls."""
+        found = await self.get("/api/homeassistant/dashboards", wall)
+        return tuple(Dashboard(path=x["path"], title=x["title"]) for x in found)
 
     async def extensions(self, wall: str) -> tuple[Extension, ...]:
         """The extensions, the same on all walls."""

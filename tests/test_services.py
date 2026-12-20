@@ -54,6 +54,41 @@ async def test_show_extension_fails(hass: HomeAssistant, host: FakeHost) -> None
 
 
 @pytest.mark.usefixtures("running")
+async def test_show_dashboard(hass: HomeAssistant, host: FakeHost) -> None:
+    """By its title or address, also one the host has not told about yet."""
+    board = {"extension": "HA Dashboard", "title": "Dashboard: Wall", "config": {"Dashboard": "dashboard-wall"}}
+    await act(hass, "select.select_option", EXTENSION, option="Dashboard: Wall")
+    assert host.told(SHOW) == board
+    host.tell()
+    await settle(hass)
+    assert state(hass, EXTENSION).state == "Dashboard: Wall"
+    await act(hass, "verpixeld.show_dashboard", LIGHT, dashboard="wall ", view="Energy", duration="00:10:00")
+    config = {"Dashboard": "dashboard-wall", "View": "Energy"}
+    assert host.told(SHOW) == board | {"config": config, "seconds": 600}
+    await act(hass, "verpixeld.show_dashboard", LIGHT, dashboard="dashboard-new")
+    assert host.told(SHOW)["config"] == {"Dashboard": "dashboard-new"}
+
+
+@pytest.mark.usefixtures("running")
+async def test_show_entities(hass: HomeAssistant, host: FakeHost) -> None:
+    """The host arranges them."""
+    entities = ["sensor.outside", "sensor.power"]
+    await act(hass, "verpixeld.show_entities", LIGHT, entities=entities, title="House", duration=30)
+    config = {"Entities": "sensor.outside, sensor.power", "Title": "House", "ShowGraphs": True}
+    assert host.told(SHOW) == {"extension": "HA Dashboard", "title": "House", "config": config, "seconds": 30}
+
+
+async def test_dashboards_need_a_newer_host(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHost) -> None:
+    """The rest goes on with the one from before."""
+    host.api = 2
+    await hass.config_entries.async_setup(entry.entry_id)
+    await settle(hass)
+    assert "Dashboard: Wall" not in state(hass, EXTENSION).attributes["options"]
+    with pytest.raises(HomeAssistantError):
+        await act(hass, "verpixeld.show_dashboard", LIGHT, dashboard="Wall")
+
+
+@pytest.mark.usefixtures("running")
 async def test_show_camera(hass: HomeAssistant, host: FakeHost) -> None:
     """Its own stream first, then the pictures of Home Assistant."""
     hass.config.internal_url = "http://ha.test:8123"

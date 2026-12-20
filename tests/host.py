@@ -64,7 +64,7 @@ class EventStream(AiohttpClientMockResponse):
 class FakeHost:
     """Its attributes may be changed while a test runs."""
 
-    def __init__(self, mocker: AiohttpClientMocker, api: int = 2) -> None:
+    def __init__(self, mocker: AiohttpClientMocker, api: int = 3) -> None:
         self.down = False
         self.sent: list[tuple[str, Any]] = []
         # Path without the wall -> message of the refusal, or a status.
@@ -74,7 +74,7 @@ class FakeHost:
         self.id = HOST_ID
         self.show: Json | None = None
         self.lists = "1"
-        self.version = "2026.12.1"
+        self.version = "2026.12.2"
         self.alarm: Json = {"on": True, "next": "2030-01-02T05:30:00Z", "ringing": False, "rangAt": None}
         self.alarms = [{"id": "a1", "label": "Work", "enabled": True, "hour": 6, "minute": 0, "days": 31, "volume": 30}]
         self.spectrum = {"available": True, "on": False}
@@ -98,6 +98,7 @@ class FakeHost:
         self.thumbnail: str | None = None
         self.layouts = ["Morning", "Evening"]
         self.songs = ["Miles Davis - So What"]
+        self.dashboards = [{"path": "", "title": "Overview"}, {"path": "dashboard-wall", "title": "Wall"}]
         self.announces = True
         self.found = [{"id": "y1", "title": "So What", "artist": "Miles Davis", "url": "https://y.test/1"}]
         self.favorites = [
@@ -154,6 +155,8 @@ class FakeHost:
                 return {"success": True, "favorites": self.favorites}
             case "/api/extensions/available":
                 return ok(EXTENSIONS)
+            case "/api/homeassistant/dashboards" if self.api >= 3:
+                return ok(self.dashboards)
             case "/api/alarms":
                 return {"success": True, "alarms": self.alarms}
             case "/api/songs":

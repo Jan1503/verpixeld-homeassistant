@@ -207,7 +207,7 @@ async def test_search(hass: HomeAssistant, host: FakeHost) -> None:
         await search("jazz")
 
 
-async def test_browse(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -> None:
+async def test_browse(hass: HomeAssistant, host: FakeHost, hass_ws_client: WebSocketGenerator) -> None:
     """Folders, and what is in them."""
     assert await async_setup_component(hass, "media_source", {})
     client = await hass_ws_client()
@@ -219,15 +219,20 @@ async def test_browse(hass: HomeAssistant, hass_ws_client: WebSocketGenerator) -
         assert answer["success"], answer
         return list(answer["result"]["children"])
 
-    own = ["Radio", "Favorites", "Remembered songs", "Extensions", "Layouts"]
-    assert [x["title"] for x in await browse()][:5] == own
+    own = ["Radio", "Favorites", "Remembered songs", "Dashboards", "Extensions", "Layouts"]
+    assert [x["title"] for x in await browse()][:6] == own
     station = (await browse("verpixeld:folder:radio"))[0]
     assert (station["title"], station["thumbnail"]) == ("Jazz", "https://radio.test/logo.png")
     favorites = await browse("verpixeld:folder:favorites")
     assert [(x["title"], x["media_class"]) for x in favorites] == [("Film", "video"), ("Song", "music")]
     with patch("custom_components.verpixeld.browse.media_source.async_browse_media", side_effect=BrowseError):
-        assert len(await browse()) == 5
+        assert len(await browse()) == 6
     assert [x["title"] for x in await browse("verpixeld:folder:songs")] == ["Miles Davis - So What"]
+    boards = await browse("verpixeld:folder:dashboards")
+    assert [x["title"] for x in boards] == ["Overview", "Wall"]
+    wall = boards[1]["media_content_id"]
+    await act(hass, "media_player.play_media", PLAYER, media_content_type="app", media_content_id=wall)
+    assert host.told("/api/show")["config"] == {"Dashboard": "dashboard-wall"}
     assert [x["title"] for x in await browse("verpixeld:folder:layouts")] == ["Evening", "Morning"]
     extension = (await browse("verpixeld:folder:extensions"))[1]
     assert (extension["title"], extension["thumbnail"]) == ("Fireplace", "data:image/svg+xml;base64,PHN2Zy8+")

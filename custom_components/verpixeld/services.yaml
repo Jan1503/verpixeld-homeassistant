@@ -17,6 +17,49 @@ show_extension:
       example: '{"FlameSpeed": 40}'
       selector:
         object:
+show_dashboard:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    dashboard:
+      required: true
+      example: dashboard-wall
+      selector:
+        text:
+    view:
+      example: Energy
+      selector:
+        text:
+    duration:
+      example: "00:10:00"
+      selector:
+        duration:
+show_entities:
+  target:
+    entity:
+      integration: verpixeld
+      domain: light
+  fields:
+    entities:
+      required: true
+      example: '["sensor.outside_temperature", "sensor.power"]'
+      selector:
+        entity:
+          multiple: true
+    title:
+      example: Energy
+      selector:
+        text:
+    graphs:
+      default: true
+      selector:
+        boolean:
+    duration:
+      example: "00:10:00"
+      selector:
+        duration:
 show_camera:
   target:
     entity:

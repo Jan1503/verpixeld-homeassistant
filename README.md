@@ -9,10 +9,10 @@ Custom integration for LED walls driven by a [verpixeld](https://github.com/Jan1
 | Entity | What it does |
 |---|---|
 | **Light** | Wall on or off, brightness |
-| **Media player** | What plays, with cover; play, pause, next, volume, mute, seek, shuffle and repeat for folders. Songs can be searched and put in a queue, messages are heard over the music. Sources are the saved radio stations. The media browser shows stations, favorites, remembered songs, presets, extensions, layouts and the media of Home Assistant |
+| **Media player** | What plays, with cover; play, pause, next, volume, mute, seek, shuffle and repeat for folders. Songs can be searched and put in a queue, messages are heard over the music. Sources are the saved radio stations. The media browser shows stations, favorites, remembered songs, dashboards, presets, extensions, layouts and the media of Home Assistant |
 | **Camera** | Live picture of the wall |
 | **Select: Layout** | Load a saved layout |
-| **Select: Extension** | Put an extension or a preset over the whole wall, or take it away (`off`) |
+| **Select: Extension** | Put an extension, a preset or a dashboard over the whole wall, or take it away (`off`) |
 | **Notify** | Message as a toast at the bottom of the wall |
 | **Switch: Night mode schedule** | Follow the night schedule or not |
 | **Binary sensor: Night** | The night schedule dims the wall right now |
@@ -31,6 +31,8 @@ They are aimed at the light of a wall.
 | Action | Fields |
 |---|---|
 | `verpixeld.show_extension` | `extension`, optional `duration` and `options` |
+| `verpixeld.show_dashboard` | `dashboard` (title or address), optional `view` and `duration` |
+| `verpixeld.show_entities` | `entities`, optional `title`, `graphs` and `duration` |
 | `verpixeld.show_camera` | `camera`, optional `title` and `duration` |
 | `verpixeld.show_image` | `image` (from the media browser, or an address), optional `title` and `duration` |
 | `verpixeld.hide_extension` | Takes away an extension, a camera or a picture |
@@ -39,6 +41,40 @@ They are aimed at the light of a wall.
 | `verpixeld.show_message` | `message`, optional `title`, `severity` (`info`, `success`, `warning`, `error`) and `duration` |
 
 What is shown this way lies over the whole wall. The layout below goes on and is back when it ends. The host ends it by itself, also when Home Assistant restarts meanwhile. The schedule may change the layout below; a layout you pick ends it. The options are the parameters of the extension by their names in the API of the host (`/api/extensions/available`). It is easier to use a preset.
+
+### Dashboards
+
+Make a dashboard in Home Assistant as you always do, and the wall shows it: **Settings → Dashboards → Add dashboard**, fill it with cards, then pick it in the list **Extension** of the wall. The host draws the cards itself, in letters that are sharp on LEDs. It reads them over the connection to Home Assistant it already has for its tiles (set it up in the settings of the host). What you save in the editor is on the wall at once.
+
+- **Arranging:** the order, the width and the sections come from Home Assistant. A wall cannot scroll, so everything is made as large as it fits. If that would be too small to read, it goes to several pages that take turns, and so do several views.
+- **Cards it knows:** tile, entity, sensor, light, button, heading with badges, entities, glance, gauge, history graph, weather forecast, thermostat, media control, clock, markdown without templates, and grids, stacks and conditional cards. Conditions for visibility count on the wall too. Cards from HACS are drawn as a tile, a list or a graph of their entities. Anything else leaves a gray note.
+- **To keep it there,** put the extension **HA Dashboard** into a layout of the wall instead.
+- A dashboard that Home Assistant makes by itself has no cards of its own. Use **Take control** first, or a new one.
+
+```yaml
+# The energy view for ten minutes
+- action: verpixeld.show_dashboard
+  target:
+    entity_id: light.verpixeld_hallway
+  data:
+    dashboard: dashboard-wall
+    view: Energy
+    duration: "00:10:00"
+```
+
+```yaml
+# A few values without any dashboard
+- action: verpixeld.show_entities
+  target:
+    entity_id: light.verpixeld_hallway
+  data:
+    title: Solar
+    entities:
+      - sensor.collector_temperature
+      - sensor.pump_speed
+      - sensor.power
+    duration: "00:05:00"
+```
 
 ### Presets
 
@@ -125,7 +161,7 @@ Speech (`tts.speak`) and everything played with `announce: true` is heard over w
 ## Requirements
 
 - Home Assistant 2026.10 or newer
-- A verpixeld host, 2026.12.1 or newer. Older ones work too, but are asked every five seconds and lack alarm clock, queue, announcements, cameras and pictures; Home Assistant then has an entry under **Repairs**.
+- A verpixeld host, 2026.12.2 or newer. Older ones work too, but lack what came later: dashboards before 2026.12.2, and alarm clock, queue, announcements, cameras and pictures before 2026.12.1; Home Assistant then has an entry under **Repairs**.
 - The host must be able to reach Home Assistant if it should play media or speech or show pictures from there. Cameras are read from their own stream where they have one, so the host must reach the camera too. Set the local address under **Settings → System → Network**.
 
 ## Installation
