@@ -98,7 +98,10 @@ class FakeHost:
         self.thumbnail: str | None = None
         self.layouts = ["Morning", "Evening"]
         self.songs = ["Miles Davis - So What"]
-        self.dashboards: list[dict[str, Any]] = [{"path": "", "title": "Overview"}, {"path": "dashboard-wall", "title": "Wall"}]
+        self.dashboards: list[dict[str, Any]] = [
+            {"path": "", "title": "Overview"},
+            {"path": "dashboard-wall", "title": "Wall"},
+        ]
         self.announces = True
         self.found = [{"id": "y1", "title": "So What", "artist": "Miles Davis", "url": "https://y.test/1"}]
         self.favorites = [
