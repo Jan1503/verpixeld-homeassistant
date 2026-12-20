@@ -91,7 +91,7 @@ class VerpixeldCoordinator(DataUpdateCoordinator[dict[str, Wall]]):
 
     @property
     def shows_by_name(self) -> dict[str, Preset]:
-        """Everything that can be put over a wall: presets first, then dashboards, then extensions as they come."""
+        """Everything that can be put over a wall: presets first, then dashboards, then extensions."""
         plain = (Preset(name=e.name, extension=e.name) for e in self.extensions)
         boards = (self.dashboard(d.path, d.title) for d in self.dashboards)
         return {p.name: p for p in (*self.presets, *boards, *plain)}

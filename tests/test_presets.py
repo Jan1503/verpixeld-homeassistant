@@ -45,7 +45,14 @@ async def test_add_and_use(hass: HomeAssistant, running: MockConfigEntry, host: 
     """It stands in the list, in the media browser and can be shown like an extension."""
     done = await add(hass, running, "Evening fire", Flame_Speed=20.0, Scene="Camp", Caption="Hi")
     assert done["data"] == {"extension": "Fireplace", "options": {"FlameSpeed": 20, "Scene": "Camp", "Caption": "Hi"}}
-    assert state(hass, EXTENSION).attributes["options"] == ["off", "Evening fire", "Aquarium", "Fireplace"]
+    assert state(hass, EXTENSION).attributes["options"] == [
+        "off",
+        "Evening fire",
+        "Dashboard: Overview",
+        "Dashboard: Wall",
+        "Aquarium",
+        "Fireplace",
+    ]
 
     expected = {"extension": "Fireplace", "config": done["data"]["options"], "title": "Evening fire"}
     await act(hass, "select.select_option", EXTENSION, option="Evening fire")

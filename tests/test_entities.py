@@ -22,7 +22,13 @@ async def test_states(hass: HomeAssistant) -> None:
     assert state(hass, LAYOUT).state == "Evening"
     assert state(hass, LAYOUT).attributes["options"] == ["Evening", "Morning"]
     assert state(hass, EXTENSION).state == "off"
-    assert state(hass, EXTENSION).attributes["options"] == ["off", "Aquarium", "Fireplace"]
+    assert state(hass, EXTENSION).attributes["options"] == [
+        "off",
+        "Dashboard: Overview",
+        "Dashboard: Wall",
+        "Aquarium",
+        "Fireplace",
+    ]
     assert state(hass, "sensor.verpixeld_hallway_content").state == "Analog Clock"
     assert state(hass, "switch.verpixeld_hallway_night_mode_schedule").state == "off"
     assert state(hass, "number.verpixeld_hallway_sleep_timer").state == "0"
