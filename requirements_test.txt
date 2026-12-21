@@ -3,3 +3,5 @@ pytest-cov
 pytest-homeassistant-custom-component
 # The camera of Home Assistant needs it; a normal installation has it.
 PyTurboJPEG
+# 10 moved what the test helpers of Home Assistant 2026.10 replace; until they follow.
+habluetooth<10

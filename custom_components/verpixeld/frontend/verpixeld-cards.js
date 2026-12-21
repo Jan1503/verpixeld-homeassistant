@@ -219,14 +219,14 @@ function say(text) {
   return german ? (GERMAN[text] ?? text) : text;
 }
 
-window.customCards = window.customCards ?? [];
+globalThis.customCards = globalThis.customCards ?? [];
 for (const [kind, about] of Object.entries(KINDS)) {
   const tag = `verpixeld-${kind}`;
   if (customElements.get(tag)) continue;
   customElements.define(tag, class extends VerpixeldCard {
     static kind = kind;
   });
-  window.customCards.push({
+  globalThis.customCards.push({
     type: tag,
     name: `verpixeld ${about.name}`,
     description: about.about,
