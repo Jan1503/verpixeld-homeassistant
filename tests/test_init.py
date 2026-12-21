@@ -4,6 +4,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.verpixeld.const import DOMAIN
 from custom_components.verpixeld.diagnostics import async_get_config_entry_diagnostics
+from custom_components.verpixeld.entity import _model
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -125,3 +126,9 @@ async def test_diagnostics(hass: HomeAssistant, running: MockConfigEntry) -> Non
     assert report["walls"][0]["extensions"] == ["Analog Clock"]
     for private in ("host.test", "Hallway", "hallway", "So What", "Evening"):
         assert private not in str(report)
+
+
+def test_model_in_the_language_of_home_assistant() -> None:
+    """Home Assistant has no translations for models, so the wall names its own."""
+    assert _model("de", 512, 384) == "LED-Wand 512 x 384"
+    assert _model("en-GB", None, None) == "LED wall"

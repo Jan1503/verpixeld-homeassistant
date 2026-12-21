@@ -34,7 +34,7 @@ class WallEntity(CoordinatorEntity[VerpixeldCoordinator]):
             identifiers={(DOMAIN, device)},
             name=f"verpixeld {wall.name}",
             manufacturer="verpixeld",
-            model=f"LED wall {wall.width} x {wall.height}" if wall.width else "LED wall",
+            model=_model(coordinator.hass.config.language, wall.width, wall.height),
             sw_version=coordinator.client.host.version,
             configuration_url=coordinator.client.wall_url(wall_id),
         )
@@ -111,3 +111,9 @@ def add_walls(
 
     update()
     entry.async_on_unload(coordinator.async_add_listener(update))
+
+
+def _model(language: str, width: int | None, height: int | None) -> str:
+    """The kind of device in the language of Home Assistant, which has no translations for models."""
+    kind = "LED-Wand" if language.startswith("de") else "LED wall"
+    return f"{kind} {width} x {height}" if width else kind
