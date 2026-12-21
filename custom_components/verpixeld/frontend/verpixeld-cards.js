@@ -46,6 +46,8 @@ const GERMAN = {
   "Made-up values": "Erfundene Werte",
   "Count more than what it finds": "Zählen mehr als das Gefundene",
   "Never show": "Nie zeigen",
+  "Always show these devices first": "Diese Geräte immer zuerst zeigen",
+  "Any of their sensors: power, energy or current": "Irgendein Sensor des Geräts: Leistung, Energie oder Strom",
   "Shown on the verpixeld wall": "Wird auf der verpixeld-Wand gezeigt",
   "All rooms in turn": "Alle Räume nacheinander",
 };
@@ -78,14 +80,19 @@ class VerpixeldCard extends HTMLElement {
     const labels = {
       area: "Room",
       show: "Only a part",
-      use: "Count more than what it finds",
+      use: this.kind === "energy" ? "Always show these devices first" : "Count more than what it finds",
       leave_out: "Never show",
       demo: "Made-up values",
     };
     return {
       schema,
       computeLabel: (item) => say(labels[item.name] ?? item.name),
-      computeHelper: (item) => (item.name === "area" ? say("All rooms in turn") : undefined),
+      computeHelper: (item) =>
+        item.name === "area"
+          ? say("All rooms in turn")
+          : item.name === "use" && this.kind === "energy"
+            ? say("Any of their sensors: power, energy or current")
+            : undefined,
     };
   }
 
