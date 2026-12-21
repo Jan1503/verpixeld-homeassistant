@@ -10,46 +10,69 @@ const EVERY_MS = 2000;
 const KINDS = {
   home: {
     name: "Home",
-    about: "Clock, weather under a moving sky, the warmth of every room, what is on or open",
+    about: "Clock and weather under a moving sky, the temperature of every room, and what is on or open",
     rows: 6,
     parts: { sky: "Sky with clock and weather", rooms: "Rooms" },
   },
   room: {
     name: "Room",
-    about: "One room: warmth now and over the last day, lights, windows, heating, air, music",
+    about: "One room: temperature now and over the last day, lights, windows, heating, air quality and music",
     rows: 4,
-    parts: { warmth: "Warmth only" },
+    parts: { warmth: "Temperature only" },
   },
   security: {
     name: "Security",
-    about: "A shield for all secure, open or alarm; locks, contacts, smoke detectors, what happened last",
+    about: "A shield for secure, open or alarm; locks, contacts, smoke detectors and the latest events",
     rows: 5,
-    parts: { shield: "Shield", tiles: "Tiles", events: "What happened last" },
+    parts: { shield: "Shield", tiles: "Tiles", events: "Latest events" },
   },
   energy: {
     name: "Energy",
-    about: "Where the power comes from and where it goes, and the hours of today",
+    about: "Where the power comes from and where it goes, and today's consumption by hour",
     rows: 6,
     parts: {},
   },
 };
 
 const GERMAN = {
+  Home: "Zuhause",
+  Room: "Raum",
+  Security: "Sicherheit",
+  Energy: "Energie",
+  "Clock and weather under a moving sky, the temperature of every room, and what is on or open":
+    "Uhr und Wetter unter einem bewegten Himmel, die Temperatur jedes Raums und was an oder offen ist",
+  "One room: temperature now and over the last day, lights, windows, heating, air quality and music":
+    "Ein Raum: Temperatur jetzt und über den letzten Tag, Licht, Fenster, Heizung, Luftqualität und Musik",
+  "A shield for secure, open or alarm; locks, contacts, smoke detectors and the latest events":
+    "Ein Schild für gesichert, offen oder Alarm; Schlösser, Kontakte, Rauchmelder und die letzten Ereignisse",
+  "Where the power comes from and where it goes, and today's consumption by hour":
+    "Woher der Strom kommt und wohin er geht, dazu der heutige Verbrauch nach Stunden",
   "Sky with clock and weather": "Himmel mit Uhr und Wetter",
   Rooms: "Räume",
-  "Warmth only": "Nur die Temperatur",
+  "Temperature only": "Nur Temperatur",
   Shield: "Schild",
   Tiles: "Kacheln",
-  "What happened last": "Was zuletzt geschah",
-  Room: "Raum",
-  "Only a part": "Nur ein Teil",
-  "Made-up values": "Erfundene Werte",
-  "Count more than what it finds": "Zählen mehr als das Gefundene",
-  "Never show": "Nie zeigen",
-  "Always show these devices first": "Diese Geräte immer zuerst zeigen",
-  "Any of their sensors: power, energy or current": "Irgendein Sensor des Geräts: Leistung, Energie oder Strom",
+  "Latest events": "Letzte Ereignisse",
+  "Show only one part": "Nur einen Teil zeigen",
+  "Empty: the whole card": "Leer: die ganze Karte",
+  "Sample values": "Beispielwerte",
+  "Instead of the values of your home": "Statt der Werte deines Zuhauses",
+  "Preferred entities": "Bevorzugte Entitäten",
+  "Used before what the card finds by itself": "Werden dem vorgezogen, was die Karte selbst findet",
+  "Never show": "Nie anzeigen",
+  "Always show these devices first": "Diese Geräte immer zuerst anzeigen",
+  "Any sensor of the device will do: power, energy or current": "Ein beliebiger Sensor des Geräts genügt: Leistung, Energie oder Stromstärke",
+  "Empty: all rooms in turn": "Leer: alle Räume nacheinander",
   "Shown on the verpixeld wall": "Wird auf der verpixeld-Wand gezeigt",
-  "All rooms in turn": "Alle Räume nacheinander",
+  "No verpixeld wall is connected": "Keine verpixeld-Wand verbunden",
+  "The wall cannot draw this card. Is the host up to date?": "Die Wand kann diese Karte nicht zeichnen. Ist der Host aktuell?",
+  "The picture could not be loaded": "Das Bild konnte nicht geladen werden",
+};
+
+// What the integration answers, by status, in words of the language of Home Assistant.
+const FAILURES = {
+  503: "No verpixeld wall is connected",
+  502: "The wall cannot draw this card. Is the host up to date?",
 };
 
 class VerpixeldCard extends HTMLElement {
@@ -69,7 +92,7 @@ class VerpixeldCard extends HTMLElement {
     if (parts.length) {
       schema.push({
         name: "show",
-        selector: { select: { mode: "dropdown", options: parts.map(([value, label]) => ({ value, label })) } },
+        selector: { select: { mode: "dropdown", options: parts.map(([value, label]) => ({ value, label: say(label) })) } },
       });
     }
     schema.push(
@@ -77,22 +100,24 @@ class VerpixeldCard extends HTMLElement {
       { name: "leave_out", selector: { entity: { multiple: true } } },
       { name: "demo", selector: { boolean: {} } },
     );
+    const energy = this.kind === "energy";
     const labels = {
       area: "Room",
-      show: "Only a part",
-      use: this.kind === "energy" ? "Always show these devices first" : "Count more than what it finds",
+      show: "Show only one part",
+      use: energy ? "Always show these devices first" : "Preferred entities",
       leave_out: "Never show",
-      demo: "Made-up values",
+      demo: "Sample values",
+    };
+    const helpers = {
+      area: "Empty: all rooms in turn",
+      show: "Empty: the whole card",
+      use: energy ? "Any sensor of the device will do: power, energy or current" : "Used before what the card finds by itself",
+      demo: "Instead of the values of your home",
     };
     return {
       schema,
       computeLabel: (item) => say(labels[item.name] ?? item.name),
-      computeHelper: (item) =>
-        item.name === "area"
-          ? say("All rooms in turn")
-          : item.name === "use" && this.kind === "energy"
-            ? say("Any of their sensors: power, energy or current")
-            : undefined,
+      computeHelper: (item) => (helpers[item.name] ? say(helpers[item.name]) : undefined),
     };
   }
 
@@ -187,7 +212,7 @@ class VerpixeldCard extends HTMLElement {
       });
       if (!answer.ok) {
         const told = await answer.json().catch(() => ({}));
-        this._fail(told.message ?? `${answer.status}`);
+        this._fail(FAILURES[answer.status] ? say(FAILURES[answer.status]) : (told.message ?? `${answer.status}`));
         return;
       }
       const url = URL.createObjectURL(await answer.blob());
@@ -196,8 +221,8 @@ class VerpixeldCard extends HTMLElement {
       this._picture.src = url;
       this._picture.hidden = false;
       this._note.hidden = true;
-    } catch (err) {
-      this._fail(String(err?.message ?? err));
+    } catch {
+      this._fail(say("The picture could not be loaded"));
     } finally {
       this._busy = false;
     }
@@ -221,9 +246,21 @@ class VerpixeldCard extends HTMLElement {
   }
 }
 
+/** The language of Home Assistant; before it has loaded, the one the user chose there, else that of the browser. */
+function language() {
+  const chosen = document.querySelector("home-assistant")?.hass?.locale?.language;
+  if (chosen) return chosen;
+  try {
+    const stored = JSON.parse(localStorage.getItem("selectedLanguage") ?? "null");
+    if (typeof stored === "string") return stored;
+  } catch {
+    // Nothing chosen.
+  }
+  return navigator.language;
+}
+
 function say(text) {
-  const german = (document.querySelector("home-assistant")?.hass?.locale?.language ?? navigator.language).startsWith("de");
-  return german ? (GERMAN[text] ?? text) : text;
+  return language().startsWith("de") ? (GERMAN[text] ?? text) : text;
 }
 
 globalThis.customCards = globalThis.customCards ?? [];
@@ -235,8 +272,8 @@ for (const [kind, about] of Object.entries(KINDS)) {
   });
   globalThis.customCards.push({
     type: tag,
-    name: `verpixeld ${about.name}`,
-    description: about.about,
+    name: `verpixeld ${say(about.name)}`,
+    description: say(about.about),
     preview: true,
     documentationURL: "https://github.com/Jan1503/verpixeld/blob/main/docs/HA_CARDS.md",
   });

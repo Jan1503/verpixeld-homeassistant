@@ -4,42 +4,42 @@
     "step": {
       "user": {
         "title": "Connect to verpixeld",
-        "description": "All walls of the host are added as devices.",
+        "description": "Every wall of the host is added as a device.",
         "data": {
-          "url": "Address",
-          "verify_ssl": "Check the certificate"
+          "url": "URL",
+          "verify_ssl": "Verify SSL certificate"
         },
         "data_description": {
-          "url": "Address of the host as in the browser, with https and port.",
-          "verify_ssl": "Leave this off if the host uses its own self-signed certificate."
+          "url": "The address of the host as you open it in the browser, including https and the port.",
+          "verify_ssl": "Leave this off if the host uses a self-signed certificate."
         }
       },
       "reconfigure": {
-        "title": "Change the address",
+        "title": "Change the URL",
         "data": {
-          "url": "Address",
-          "verify_ssl": "Check the certificate"
+          "url": "URL",
+          "verify_ssl": "Verify SSL certificate"
         },
         "data_description": {
-          "url": "Address of the host as in the browser, with https and port.",
-          "verify_ssl": "Leave this off if the host uses its own self-signed certificate."
+          "url": "The address of the host as you open it in the browser, including https and the port.",
+          "verify_ssl": "Leave this off if the host uses a self-signed certificate."
         }
       },
       "confirm": {
         "title": "verpixeld host found",
-        "description": "Set up the host at {url}? All its walls are added as devices."
+        "description": "Do you want to set up the host at {url}? Every wall of the host is added as a device."
       }
     },
     "error": {
-      "cannot_connect": "No verpixeld host answers at this address.",
-      "invalid_url": "This is not an address.",
-      "unknown": "The host answered with an error, see the log."
+      "cannot_connect": "No verpixeld host responds at this URL.",
+      "invalid_url": "This is not a valid URL.",
+      "unknown": "The host responded with an error. See the log for details."
     },
     "abort": {
       "already_configured": "This host is already set up.",
-      "reconfigure_successful": "The address was changed.",
-      "another_host": "This is another host. Add it as a new one.",
-      "cannot_connect": "No verpixeld host answers at this address."
+      "reconfigure_successful": "The URL was changed.",
+      "another_host": "This is a different host. Add it as a new one.",
+      "cannot_connect": "No verpixeld host responds at this URL."
     }
   },
   "entity": {
@@ -63,14 +63,14 @@
     },
     "event": {
       "alarm": {
-        "name": "Alarm rings",
+        "name": "Alarm ringing",
         "state_attributes": {
           "alarm": {
             "name": "Alarm"
           },
           "event_type": {
             "state": {
-              "ringing": "rings"
+              "ringing": "Ringing"
             }
           }
         }
@@ -110,7 +110,7 @@
         "name": "Frame rate"
       },
       "memory": {
-        "name": "Memory"
+        "name": "Memory usage"
       },
       "next_alarm": {
         "name": "Next alarm"
@@ -141,7 +141,7 @@
       "options": {
         "radio": "Radio",
         "favorites": "Favorites",
-        "songs": "Remembered songs",
+        "songs": "Saved songs",
         "dashboards": "Dashboards",
         "presets": "Presets",
         "extensions": "Extensions",
@@ -163,69 +163,69 @@
   "services": {
     "show_extension": {
       "name": "Show extension",
-      "description": "Puts an extension over the whole wall. The layout below stays and is back when it ends.",
+      "description": "Shows an extension across the whole wall. The layout underneath is kept and returns when it ends.",
       "fields": {
         "extension": {
           "name": "Extension",
-          "description": "Name as in the web interface, for example Fireplace, or the name of a preset."
+          "description": "The name as in the web interface, for example Fireplace, or the name of a preset."
         },
         "duration": {
           "name": "Duration",
-          "description": "How long it is shown. Without it, until it is hidden."
+          "description": "How long it is shown. If empty, until it is hidden."
         },
         "options": {
           "name": "Options",
-          "description": "Parameters of the extension, for example FlameSpeed: 40. What is missing keeps its default."
+          "description": "Settings of the extension, for example FlameSpeed: 40. Anything left out keeps its default value."
         }
       }
     },
     "show_dashboard": {
       "name": "Show dashboard",
-      "description": "Puts a dashboard of Home Assistant over the whole wall. The layout below stays and is back afterwards.",
+      "description": "Shows a Home Assistant dashboard across the whole wall. The layout underneath is kept and returns afterwards.",
       "fields": {
         "dashboard": {
           "name": "Dashboard",
-          "description": "Title or address, for example dashboard-wall."
+          "description": "The title or URL path, for example dashboard-wall."
         },
         "view": {
           "name": "View",
-          "description": "Title, address or number of one view. Without it all views are shown in turn."
+          "description": "The title, path or number of a single view. If empty, all views are shown in turn."
         },
         "interval": {
-          "name": "Turn after",
-          "description": "How long each view stays before the next one comes. 0 does not turn. Without it 15 seconds."
+          "name": "Switch views after",
+          "description": "How long each view is shown before the next one. 0 does not switch. If empty, 15 seconds."
         },
         "duration": {
           "name": "Duration",
-          "description": "How long it is shown. Without it until it is hidden."
+          "description": "How long it is shown. If empty, until it is hidden."
         }
       }
     },
     "show_entities": {
       "name": "Show entities",
-      "description": "Puts the states of entities over the whole wall, as large as they fit.",
+      "description": "Shows the states of entities across the whole wall, as large as they fit.",
       "fields": {
         "entities": {
           "name": "Entities",
-          "description": "What to show, in this order."
+          "description": "The entities to show, in this order."
         },
         "title": {
           "name": "Title",
-          "description": "Heading above them."
+          "description": "A heading above them."
         },
         "graphs": {
           "name": "Graphs",
-          "description": "Draw the last hours behind numbers."
+          "description": "Draws a graph of the last few hours behind numbers."
         },
         "duration": {
           "name": "Duration",
-          "description": "How long they are shown. Without it until they are hidden."
+          "description": "How long they are shown. If empty, until they are hidden."
         }
       }
     },
     "hide_extension": {
-      "name": "Hide what is shown on top",
-      "description": "Takes away what was put over the wall: extension, camera or picture."
+      "name": "Hide overlay",
+      "description": "Removes what was shown across the wall: an extension, dashboard, camera or image."
     },
     "show_message": {
       "name": "Show message",
@@ -233,47 +233,47 @@
       "fields": {
         "message": {
           "name": "Message",
-          "description": "Text to show."
+          "description": "The text to show."
         },
         "title": {
           "name": "Title",
-          "description": "Heading above the text."
+          "description": "A heading above the text."
         },
         "severity": {
           "name": "Severity",
-          "description": "Decides the color."
+          "description": "Sets the color."
         },
         "duration": {
           "name": "Duration",
-          "description": "How long it stays, at most an hour. As set at the host if left out."
+          "description": "How long it stays, at most one hour. If empty, as set on the host."
         }
       }
     },
     "show_camera": {
-      "name": "Show a camera",
-      "description": "Puts the live picture of a camera over the whole wall. The layout below goes on and is back afterwards.",
+      "name": "Show camera",
+      "description": "Shows the live stream of a camera across the whole wall. The layout underneath is kept and returns afterwards.",
       "fields": {
         "camera": {
           "name": "Camera",
-          "description": "The camera."
+          "description": "The camera to show."
         },
         "title": {
           "name": "Title",
-          "description": "Reported as the content of the wall. The name of the camera if left out."
+          "description": "Reported as the content of the wall. If empty, the name of the camera."
         },
         "duration": {
           "name": "Duration",
-          "description": "How long it is shown. Until it is hidden if left out."
+          "description": "How long it is shown. If empty, until it is hidden."
         }
       }
     },
     "show_image": {
-      "name": "Show an image",
-      "description": "Puts a picture over the whole wall.",
+      "name": "Show image",
+      "description": "Shows an image across the whole wall.",
       "fields": {
         "image": {
           "name": "Image",
-          "description": "From the media browser, or an address."
+          "description": "An image from the media browser, or a URL."
         },
         "title": {
           "name": "Title",
@@ -281,59 +281,59 @@
         },
         "duration": {
           "name": "Duration",
-          "description": "How long it is shown. Until it is hidden if left out."
+          "description": "How long it is shown. If empty, until it is hidden."
         }
       }
     },
     "call_method": {
-      "name": "Call a method of an extension",
-      "description": "Triggers something a running extension offers. The web interface lists the methods with the extension.",
+      "name": "Call extension method",
+      "description": "Triggers an action that a running extension offers. The web interface lists the methods of each extension.",
       "fields": {
         "method": {
           "name": "Method",
-          "description": "Name of the method."
+          "description": "The name of the method."
         },
         "extension": {
           "name": "Extension",
-          "description": "Which one is meant. Only needed if several run."
+          "description": "Which extension is meant. Only needed if several are running."
         },
         "arguments": {
           "name": "Arguments",
-          "description": "List of the values the method needs."
+          "description": "A list of the values the method needs."
         }
       }
     },
     "set_alarm": {
-      "name": "Set an alarm",
-      "description": "Changes the alarm with this name, or adds it. What is left out stays as it is.",
+      "name": "Set alarm",
+      "description": "Changes the alarm with this name, or adds it. Anything left out stays as it is.",
       "fields": {
         "time": {
           "name": "Time",
-          "description": "When it rings, in the time of the host."
+          "description": "When it rings, in the time zone of the host."
         },
         "days": {
           "name": "Days",
-          "description": "On which days. A new alarm without days rings once."
+          "description": "The days it rings on. A new alarm without days rings once."
         },
         "station": {
           "name": "Station",
-          "description": "Name of a saved radio station. A new alarm plays the last one if left out."
+          "description": "The name of a saved radio station. If empty, a new alarm plays the station played last."
         },
         "volume": {
           "name": "Volume",
-          "description": "How loud it is in the end."
+          "description": "The volume it ends at."
         },
         "fade": {
           "name": "Fade in",
-          "description": "How long it takes to get loud, in whole minutes."
+          "description": "How many minutes it takes to reach full volume."
         },
         "name": {
           "name": "Name",
-          "description": "It has this name in the web interface too."
+          "description": "The alarm has this name in the web interface too."
         },
         "enabled": {
           "name": "Enabled",
-          "description": "Switched off it is kept, but does not ring."
+          "description": "When off, the alarm is kept but does not ring."
         }
       }
     }
@@ -346,31 +346,31 @@
       "message": "The host does not answer: {reason}"
     },
     "refused": {
-      "message": "The host refused: {reason}"
+      "message": "The host rejected the request: {reason}"
     },
     "host_too_old": {
       "message": "The host is too old for this: {reason}"
     },
     "unknown_extension": {
-      "message": "There is no extension or preset “{name}”. Known: {known}"
+      "message": "There is no extension or preset named “{name}”. Known: {known}"
     },
     "unknown_station": {
-      "message": "There is no station \"{name}\"."
+      "message": "There is no station named “{name}”."
     },
     "needs_update": {
       "message": "The verpixeld host needs a newer version for this."
     },
     "no_stream": {
-      "message": "{camera} has no live picture."
+      "message": "{camera} has no live stream."
     },
     "not_running": {
-      "message": "This extension does not run, or it is not clear which one is meant. Running: {running}"
+      "message": "This extension is not running, or it is unclear which one is meant. Running: {running}"
     },
     "cannot_wait": {
-      "message": "Only songs and files can wait in the queue."
+      "message": "Only songs and files can be added to the queue."
     },
     "bad_volume": {
-      "message": "The volume of the message is a number from 0 to 100."
+      "message": "The announcement volume must be a number from 0 to 100."
     }
   },
   "config_subentries": {
@@ -383,7 +383,7 @@
       "step": {
         "user": {
           "title": "New preset",
-          "description": "An extension with settings of its own. You find it under its name in the list “Extension”, in the media browser and in the action “Show an extension”.",
+          "description": "An extension with its own settings. Afterwards you find it under its name in the “Extension” list, in the media browser and in the “Show extension” action.",
           "data": {
             "name": "Name",
             "extension": "Extension"
@@ -394,32 +394,32 @@
           }
         },
         "options": {
-          "title": "Settings of {extension}",
-          "description": "The settings have the names of the web interface. Only what differs from the default is saved."
+          "title": "{extension} settings",
+          "description": "The settings have the same names as in the web interface. Only values that differ from the default are saved."
         },
         "reconfigure": {
-          "title": "Settings of {extension}",
+          "title": "{extension} settings",
           "data": {
             "name": "Name"
           },
           "data_description": {
-            "name": "Automations know the preset by this name."
+            "name": "Automations refer to the preset by this name."
           }
         }
       },
       "error": {
-        "name_taken": "A preset or an extension has this name already."
+        "name_taken": "A preset or extension with this name already exists."
       },
       "abort": {
         "not_loaded": "The host cannot be reached right now.",
-        "extension_gone": "The host does not know this extension any more."
+        "extension_gone": "The host no longer knows this extension."
       }
     }
   },
   "issues": {
     "old_host": {
       "title": "The verpixeld host is too old",
-      "description": "The host at {url} works, but alarm clock, queue, announcements, cameras, pictures and dashboards need verpixeld {needed} or newer. Update the host; the rest appears by itself."
+      "description": "The host at {url} works, but the alarm clock, queue, announcements, cameras, images and dashboards need verpixeld {needed} or newer. Update the host and the rest appears automatically."
     }
   }
 }

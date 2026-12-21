@@ -6,40 +6,40 @@
         "title": "Mit verpixeld verbinden",
         "description": "Alle Wände des Hosts werden als Geräte angelegt.",
         "data": {
-          "url": "Adresse",
-          "verify_ssl": "Zertifikat prüfen"
+          "url": "URL",
+          "verify_ssl": "SSL-Zertifikat überprüfen"
         },
         "data_description": {
-          "url": "Adresse des Hosts wie im Browser, mit https und Port.",
-          "verify_ssl": "Ausgeschaltet lassen, wenn der Host sein eigenes, selbst signiertes Zertifikat benutzt."
+          "url": "Die Adresse des Hosts, wie du sie im Browser öffnest, mit https und Port.",
+          "verify_ssl": "Ausgeschaltet lassen, wenn der Host ein selbst signiertes Zertifikat verwendet."
         }
       },
       "reconfigure": {
-        "title": "Adresse ändern",
+        "title": "URL ändern",
         "data": {
-          "url": "Adresse",
-          "verify_ssl": "Zertifikat prüfen"
+          "url": "URL",
+          "verify_ssl": "SSL-Zertifikat überprüfen"
         },
         "data_description": {
-          "url": "Adresse des Hosts wie im Browser, mit https und Port.",
-          "verify_ssl": "Ausgeschaltet lassen, wenn der Host sein eigenes, selbst signiertes Zertifikat benutzt."
+          "url": "Die Adresse des Hosts, wie du sie im Browser öffnest, mit https und Port.",
+          "verify_ssl": "Ausgeschaltet lassen, wenn der Host ein selbst signiertes Zertifikat verwendet."
         }
       },
       "confirm": {
         "title": "verpixeld-Host gefunden",
-        "description": "Den Host unter {url} einrichten? Alle seine Wände werden als Geräte angelegt."
+        "description": "Möchtest du den Host unter {url} einrichten? Alle seine Wände werden als Geräte angelegt."
       }
     },
     "error": {
-      "cannot_connect": "Unter dieser Adresse antwortet kein verpixeld-Host.",
-      "invalid_url": "Das ist keine Adresse.",
-      "unknown": "Der Host hat mit einem Fehler geantwortet, siehe Protokoll."
+      "cannot_connect": "Unter dieser URL antwortet kein verpixeld-Host.",
+      "invalid_url": "Das ist keine gültige URL.",
+      "unknown": "Der Host hat mit einem Fehler geantwortet. Details stehen im Protokoll."
     },
     "abort": {
       "already_configured": "Dieser Host ist schon eingerichtet.",
-      "reconfigure_successful": "Die Adresse wurde geändert.",
-      "another_host": "Das ist ein anderer Host. Füge ihn neu hinzu.",
-      "cannot_connect": "Unter dieser Adresse antwortet kein verpixeld-Host."
+      "reconfigure_successful": "Die URL wurde geändert.",
+      "another_host": "Das ist ein anderer Host. Füge ihn als neuen Host hinzu.",
+      "cannot_connect": "Unter dieser URL antwortet kein verpixeld-Host."
     }
   },
   "entity": {
@@ -66,11 +66,11 @@
         "name": "Wecker klingelt",
         "state_attributes": {
           "alarm": {
-            "name": "Alarm"
+            "name": "Wecker"
           },
           "event_type": {
             "state": {
-              "ringing": "klingelt"
+              "ringing": "Klingelt"
             }
           }
         }
@@ -88,7 +88,7 @@
     },
     "number": {
       "sleep_timer": {
-        "name": "Sleeptimer"
+        "name": "Sleep-Timer"
       }
     },
     "select": {
@@ -110,7 +110,7 @@
         "name": "Bildrate"
       },
       "memory": {
-        "name": "Speicher"
+        "name": "Speicherbedarf"
       },
       "next_alarm": {
         "name": "Nächster Wecker"
@@ -163,11 +163,11 @@
   "services": {
     "show_extension": {
       "name": "Extension zeigen",
-      "description": "Legt eine Extension über die ganze Wand. Das Layout darunter bleibt und ist danach wieder da.",
+      "description": "Zeigt eine Extension auf der ganzen Wand. Das Layout darunter bleibt erhalten und kehrt zurück, wenn sie endet.",
       "fields": {
         "extension": {
           "name": "Extension",
-          "description": "Name wie in der Weboberfläche, zum Beispiel Fireplace, oder der Name einer Vorlage."
+          "description": "Der Name wie in der Weboberfläche, zum Beispiel Fireplace, oder der Name einer Vorlage."
         },
         "duration": {
           "name": "Dauer",
@@ -175,25 +175,25 @@
         },
         "options": {
           "name": "Optionen",
-          "description": "Parameter der Extension, zum Beispiel FlameSpeed: 40. Was fehlt, behält seinen Standardwert."
+          "description": "Einstellungen der Extension, zum Beispiel FlameSpeed: 40. Was fehlt, behält seinen Standardwert."
         }
       }
     },
     "show_dashboard": {
       "name": "Dashboard zeigen",
-      "description": "Legt ein Dashboard von Home Assistant über die ganze Wand. Das Layout darunter bleibt und ist danach wieder da.",
+      "description": "Zeigt ein Dashboard von Home Assistant auf der ganzen Wand. Das Layout darunter bleibt erhalten und kehrt danach zurück.",
       "fields": {
         "dashboard": {
           "name": "Dashboard",
-          "description": "Titel oder Adresse, zum Beispiel dashboard-wand."
+          "description": "Der Titel oder URL-Pfad, zum Beispiel dashboard-wand."
         },
         "view": {
           "name": "Ansicht",
-          "description": "Titel, Adresse oder Nummer einer Ansicht. Ohne Angabe wechseln alle Ansichten durch."
+          "description": "Titel, Pfad oder Nummer einer einzelnen Ansicht. Ohne Angabe werden alle Ansichten nacheinander gezeigt."
         },
         "interval": {
-          "name": "Wechsel nach",
-          "description": "Wie lange jede Ansicht bleibt, bevor die nächste kommt. 0 wechselt nicht. Ohne Angabe 15 Sekunden."
+          "name": "Ansicht wechseln nach",
+          "description": "Wie lange jede Ansicht gezeigt wird, bevor die nächste kommt. 0 wechselt nicht. Ohne Angabe 15 Sekunden."
         },
         "duration": {
           "name": "Dauer",
@@ -203,19 +203,19 @@
     },
     "show_entities": {
       "name": "Entitäten zeigen",
-      "description": "Legt die Werte von Entitäten über die ganze Wand, so groß sie passen.",
+      "description": "Zeigt die Zustände von Entitäten auf der ganzen Wand, so groß sie passen.",
       "fields": {
         "entities": {
           "name": "Entitäten",
-          "description": "Was gezeigt wird, in dieser Reihenfolge."
+          "description": "Die Entitäten, die gezeigt werden, in dieser Reihenfolge."
         },
         "title": {
           "name": "Titel",
-          "description": "Überschrift darüber."
+          "description": "Eine Überschrift darüber."
         },
         "graphs": {
           "name": "Verlauf",
-          "description": "Zeichnet die letzten Stunden hinter Zahlen."
+          "description": "Zeichnet hinter Zahlen den Verlauf der letzten Stunden."
         },
         "duration": {
           "name": "Dauer",
@@ -225,7 +225,7 @@
     },
     "hide_extension": {
       "name": "Einblendung beenden",
-      "description": "Nimmt weg, was über die Wand gelegt wurde: Extension, Kamera oder Bild."
+      "description": "Entfernt, was auf der ganzen Wand gezeigt wird: Extension, Dashboard, Kamera oder Bild."
     },
     "show_message": {
       "name": "Nachricht zeigen",
@@ -233,15 +233,15 @@
       "fields": {
         "message": {
           "name": "Nachricht",
-          "description": "Text der Nachricht."
+          "description": "Der Text, der gezeigt wird."
         },
         "title": {
           "name": "Titel",
-          "description": "Überschrift über dem Text."
+          "description": "Eine Überschrift über dem Text."
         },
         "severity": {
           "name": "Dringlichkeit",
-          "description": "Bestimmt die Farbe."
+          "description": "Legt die Farbe fest."
         },
         "duration": {
           "name": "Dauer",
@@ -251,15 +251,15 @@
     },
     "show_camera": {
       "name": "Kamera zeigen",
-      "description": "Legt das Live-Bild einer Kamera über die ganze Wand. Das Layout darunter bleibt und ist danach wieder da.",
+      "description": "Zeigt das Live-Bild einer Kamera auf der ganzen Wand. Das Layout darunter bleibt erhalten und kehrt danach zurück.",
       "fields": {
         "camera": {
           "name": "Kamera",
-          "description": "Die Kamera."
+          "description": "Die Kamera, die gezeigt wird."
         },
         "title": {
           "name": "Titel",
-          "description": "Was als Inhalt der Wand gemeldet wird. Ohne Angabe der Name der Kamera."
+          "description": "Wird als Inhalt der Wand gemeldet. Ohne Angabe der Name der Kamera."
         },
         "duration": {
           "name": "Dauer",
@@ -269,15 +269,15 @@
     },
     "show_image": {
       "name": "Bild zeigen",
-      "description": "Legt ein Bild über die ganze Wand.",
+      "description": "Zeigt ein Bild auf der ganzen Wand.",
       "fields": {
         "image": {
           "name": "Bild",
-          "description": "Aus dem Medienbrowser oder eine Adresse."
+          "description": "Ein Bild aus dem Medienbrowser oder eine URL."
         },
         "title": {
           "name": "Titel",
-          "description": "Was als Inhalt der Wand gemeldet wird."
+          "description": "Wird als Inhalt der Wand gemeldet."
         },
         "duration": {
           "name": "Dauer",
@@ -287,53 +287,53 @@
     },
     "call_method": {
       "name": "Methode einer Extension aufrufen",
-      "description": "Löst etwas aus, das eine laufende Extension anbietet. Welche Methoden es gibt, steht in der Weboberfläche bei der Extension.",
+      "description": "Löst eine Aktion aus, die eine laufende Extension anbietet. Die Weboberfläche listet die Methoden jeder Extension auf.",
       "fields": {
         "method": {
           "name": "Methode",
-          "description": "Name der Methode."
+          "description": "Der Name der Methode."
         },
         "extension": {
           "name": "Extension",
-          "description": "Welche gemeint ist. Nur nötig, wenn mehrere laufen."
+          "description": "Welche Extension gemeint ist. Nur nötig, wenn mehrere laufen."
         },
         "arguments": {
           "name": "Argumente",
-          "description": "Liste der Werte, die die Methode braucht."
+          "description": "Eine Liste der Werte, die die Methode braucht."
         }
       }
     },
     "set_alarm": {
       "name": "Wecker stellen",
-      "description": "Ändert den Wecker mit diesem Namen oder legt ihn an. Was fehlt, bleibt wie es ist.",
+      "description": "Ändert den Wecker mit diesem Namen oder legt ihn an. Was fehlt, bleibt, wie es ist.",
       "fields": {
         "time": {
           "name": "Uhrzeit",
-          "description": "Wann er klingelt, in der Zeit des Hosts."
+          "description": "Wann er klingelt, in der Zeitzone des Hosts."
         },
         "days": {
           "name": "Tage",
-          "description": "An welchen Tagen. Ein neuer Wecker ohne Tage klingelt einmal."
+          "description": "An welchen Tagen er klingelt. Ein neuer Wecker ohne Tage klingelt einmal."
         },
         "station": {
           "name": "Sender",
-          "description": "Name eines gespeicherten Radiosenders. Ohne Angabe bei einem neuen Wecker der zuletzt gehörte."
+          "description": "Der Name eines gespeicherten Radiosenders. Ohne Angabe spielt ein neuer Wecker den zuletzt gespielten Sender."
         },
         "volume": {
           "name": "Lautstärke",
-          "description": "Wie laut er am Ende ist."
+          "description": "Die Lautstärke, bei der er endet."
         },
         "fade": {
           "name": "Lauter werden",
-          "description": "Über welche Zeit er lauter wird, in ganzen Minuten."
+          "description": "In wie vielen Minuten er die volle Lautstärke erreicht."
         },
         "name": {
           "name": "Name",
-          "description": "Unter diesem Namen steht er auch in der Weboberfläche."
+          "description": "Unter diesem Namen steht der Wecker auch in der Weboberfläche."
         },
         "enabled": {
           "name": "Eingeschaltet",
-          "description": "Ausgeschaltet bleibt er gespeichert, klingelt aber nicht."
+          "description": "Ausgeschaltet bleibt der Wecker gespeichert, klingelt aber nicht."
         }
       }
     }
@@ -346,31 +346,31 @@
       "message": "Der Host antwortet nicht: {reason}"
     },
     "refused": {
-      "message": "Der Host hat abgelehnt: {reason}"
+      "message": "Der Host hat die Anfrage abgelehnt: {reason}"
     },
     "host_too_old": {
       "message": "Der Host ist dafür zu alt: {reason}"
     },
     "unknown_extension": {
-      "message": "Es gibt keine Extension oder Vorlage „{name}“. Bekannt: {known}"
+      "message": "Es gibt keine Extension oder Vorlage namens „{name}“. Bekannt sind: {known}"
     },
     "unknown_station": {
-      "message": "Es gibt keinen Sender „{name}“."
+      "message": "Es gibt keinen Sender namens „{name}“."
     },
     "needs_update": {
       "message": "Dafür braucht der verpixeld-Host eine neuere Version."
     },
     "no_stream": {
-      "message": "{camera} bietet kein Live-Bild an."
+      "message": "{camera} hat kein Live-Bild."
     },
     "not_running": {
-      "message": "Diese Extension läuft nicht, oder es ist nicht klar, welche gemeint ist. Es laufen: {running}"
+      "message": "Diese Extension läuft nicht, oder es ist unklar, welche gemeint ist. Es laufen: {running}"
     },
     "cannot_wait": {
-      "message": "Nur Lieder und Dateien können in der Warteschlange stehen."
+      "message": "Nur Lieder und Dateien können in die Warteschlange."
     },
     "bad_volume": {
-      "message": "Die Lautstärke der Durchsage ist eine Zahl von 0 bis 100."
+      "message": "Die Lautstärke der Durchsage muss eine Zahl von 0 bis 100 sein."
     }
   },
   "config_subentries": {
@@ -383,7 +383,7 @@
       "step": {
         "user": {
           "title": "Neue Vorlage",
-          "description": "Eine Extension mit eigenen Einstellungen. Sie steht danach unter ihrem Namen in der Auswahl „Extension“, im Medienbrowser und in der Aktion „Extension zeigen“.",
+          "description": "Eine Extension mit eigenen Einstellungen. Du findest sie danach unter ihrem Namen in der Liste „Extension“, im Medienbrowser und in der Aktion „Extension zeigen“.",
           "data": {
             "name": "Name",
             "extension": "Extension"
@@ -395,7 +395,7 @@
         },
         "options": {
           "title": "{extension} einstellen",
-          "description": "Die Einstellungen heißen wie in der Weboberfläche. Gespeichert wird nur, was vom Standard abweicht."
+          "description": "Die Einstellungen heißen wie in der Weboberfläche. Gespeichert werden nur Werte, die vom Standard abweichen."
         },
         "reconfigure": {
           "title": "{extension} einstellen",
@@ -408,7 +408,7 @@
         }
       },
       "error": {
-        "name_taken": "So heißt schon eine Vorlage oder eine Extension."
+        "name_taken": "Eine Vorlage oder Extension mit diesem Namen gibt es schon."
       },
       "abort": {
         "not_loaded": "Der Host ist gerade nicht erreichbar.",
@@ -419,7 +419,7 @@
   "issues": {
     "old_host": {
       "title": "Der verpixeld-Host ist zu alt",
-      "description": "Der Host unter {url} funktioniert, aber Wecker, Warteschlange, Durchsagen, Kameras, Bilder und Dashboards brauchen verpixeld {needed} oder neuer. Aktualisiere den Host, der Rest erscheint dann von selbst."
+      "description": "Der Host unter {url} funktioniert, aber Wecker, Warteschlange, Durchsagen, Kameras, Bilder und Dashboards brauchen verpixeld {needed} oder neuer. Aktualisiere den Host, dann erscheint der Rest von selbst."
     }
   }
 }
