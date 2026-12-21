@@ -61,7 +61,7 @@ const GERMAN = {
   "Used before what the card finds by itself": "Werden dem vorgezogen, was die Karte selbst findet",
   "Never show": "Nie anzeigen",
   "Always show these devices first": "Diese Geräte immer zuerst anzeigen",
-  "Any sensor of the device will do: power, energy or current": "Ein beliebiger Sensor des Geräts genügt: Leistung, Energie oder Stromstärke",
+  "Its power or its energy sensor": "Sein Leistungs- oder Energiesensor",
   "Empty: all rooms in turn": "Leer: alle Räume nacheinander",
   "Shown on the verpixeld wall": "Wird auf der verpixeld-Wand gezeigt",
   "No verpixeld wall is connected": "Keine verpixeld-Wand verbunden",
@@ -95,9 +95,16 @@ class VerpixeldCard extends HTMLElement {
         selector: { select: { mode: "dropdown", options: parts.map(([value, label]) => ({ value, label: say(label) })) } },
       });
     }
+    // The energy card is about devices that measure power or energy; anything else would only be noise in the list.
+    const entity = this.kind === "energy"
+      ? {
+        multiple: true,
+        filter: [{ domain: "sensor", device_class: "power" }, { domain: "sensor", device_class: "energy" }],
+      }
+      : { multiple: true };
     schema.push(
-      { name: "use", selector: { entity: { multiple: true } } },
-      { name: "leave_out", selector: { entity: { multiple: true } } },
+      { name: "use", selector: { entity } },
+      { name: "leave_out", selector: { entity } },
       { name: "demo", selector: { boolean: {} } },
     );
     const energy = this.kind === "energy";
@@ -111,7 +118,7 @@ class VerpixeldCard extends HTMLElement {
     const helpers = {
       area: "Empty: all rooms in turn",
       show: "Empty: the whole card",
-      use: energy ? "Any sensor of the device will do: power, energy or current" : "Used before what the card finds by itself",
+      use: energy ? "Its power or its energy sensor" : "Used before what the card finds by itself",
       demo: "Instead of the values of your home",
     };
     return {
