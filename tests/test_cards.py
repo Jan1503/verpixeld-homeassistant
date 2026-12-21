@@ -41,7 +41,7 @@ async def test_cards_are_served(connected: MockConfigEntry, hass_client: ClientS
     answer = await client.get(CARDS_URL)
     assert answer.status == 200
     text = await answer.text()
-    assert "verpixeld-room" in text
+    assert "/api/verpixeld/card_picture" in text
     assert "customCards" in text
 
 
