@@ -36,7 +36,7 @@ async def test_states(hass: HomeAssistant) -> None:
 
 async def test_alarm(hass: HomeAssistant, host: FakeHost) -> None:
     """Next time, switch, button, and an event for every ringing."""
-    event = "event.verpixeld_hallway_alarm_rings"
+    event = "event.verpixeld_hallway_alarm_ringing"
     assert state(hass, "sensor.verpixeld_hallway_next_alarm").state == "2030-01-02T05:30:00+00:00"
     assert state(hass, event).state == "unknown"
     alarm = "switch.verpixeld_hallway_alarm"

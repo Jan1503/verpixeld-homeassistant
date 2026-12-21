@@ -219,7 +219,7 @@ async def test_browse(hass: HomeAssistant, host: FakeHost, hass_ws_client: WebSo
         assert answer["success"], answer
         return list(answer["result"]["children"])
 
-    own = ["Radio", "Favorites", "Remembered songs", "Dashboards", "Extensions", "Layouts"]
+    own = ["Radio", "Favorites", "Saved songs", "Dashboards", "Extensions", "Layouts"]
     assert [x["title"] for x in await browse()][:6] == own
     station = (await browse("verpixeld:folder:radio"))[0]
     assert (station["title"], station["thumbnail"]) == ("Jazz", "https://radio.test/logo.png")

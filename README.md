@@ -135,7 +135,7 @@ A preset is an extension with settings of its own, for example "Fireplace in the
 # Wake up with light
 triggers:
   - trigger: state
-    entity_id: event.verpixeld_hallway_alarm_rings
+    entity_id: event.verpixeld_hallway_alarm_ringing
     not_from: unavailable
 actions:
   - action: light.turn_on
