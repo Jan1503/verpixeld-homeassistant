@@ -164,6 +164,22 @@ class VerpixeldClient:
         except (aiohttp.ClientError, TimeoutError):
             return None
 
+    async def card_picture(self, wall: str, card: Json, width: int, height: int) -> bytes | None:
+        """One card of a dashboard as the wall draws it, as a PNG, or nothing if the host cannot draw it."""
+        body = {"card": card, "width": width, "height": height}
+        try:
+            async with self._session.post(
+                self._address("/api/homeassistant/card-preview", wall),
+                json=body,
+                timeout=TIMEOUT,
+                allow_redirects=False,
+            ) as answer:
+                if answer.status != 200 or answer.content_type != "image/png":
+                    return None
+                return await answer.read()
+        except (aiohttp.ClientError, TimeoutError):
+            return None
+
     def preview_stream(self, wall: str) -> Awaitable[aiohttp.ClientResponse]:
         """The wall as it is now, as a request that still has to be awaited."""
         return self._session.get(self._address("/api/preview/stream", wall), timeout=STREAM_TIMEOUT)

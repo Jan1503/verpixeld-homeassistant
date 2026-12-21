@@ -11,6 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.typing import ConfigType
 
 from .api import VerpixeldClient
+from .cards import async_setup_cards
 from .const import DOMAIN
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator, old_host_issue
 from .services import async_setup_services
@@ -33,8 +34,9 @@ PLATFORMS = [
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Actions are there before any host is."""
+    """Actions and the cards of the walls are there before any host is."""
     async_setup_services(hass)
+    await async_setup_cards(hass)
     return True
 
 

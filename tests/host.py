@@ -243,6 +243,11 @@ class FakeHost:
             if isinstance(refusal, int):
                 return answer(status=refusal, json={})
             return answer(json={"success": False, "error": refusal})
+        if path == "/api/homeassistant/card-preview":
+            self.sent.append((path, data))
+            if data["card"].get("type") == "custom:toaster":
+                return answer(json={"success": False, "error": "This card cannot be drawn"})
+            return answer(response=b"\x89PNG card", headers={"Content-Type": "image/png"})
         if method.lower() != "get":
             self.sent.append((path, data))
             self.change(path, data)
