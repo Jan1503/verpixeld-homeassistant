@@ -170,7 +170,9 @@ class VerpixeldCard extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = `
       ha-card { height: 100%; min-height: 96px; overflow: hidden; background: #000; position: relative; }
+      ha-card.fit { height: auto; }
       img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+      ha-card.fit img { height: auto; }
       img[hidden] { display: none; }
       .note { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
               justify-content: center; gap: 4px; padding: 8px; text-align: center; color: #8fbceb; }
@@ -198,9 +200,12 @@ class VerpixeldCard extends HTMLElement {
   async _ask(changed) {
     if (!this._hass || !this._config || !this._card || this._busy) return;
     if (!changed && (document.hidden || !this.isConnected)) return;
+    // "Fit to content" leaves the height to the card: then it is as high as its rows would be at this width.
+    const fit = this._config.grid_options?.rows === "auto";
+    this._card.classList.toggle("fit", fit);
     const box = this._card.getBoundingClientRect();
     if (box.width < 8) return;
-    const height = box.height >= 8 ? box.height : (box.width * this._rows()) / 6;
+    const height = !fit && box.height >= 8 ? box.height : (box.width * this._rows()) / 8;
     const width = Math.max(8, Math.min(512, Math.round(box.width / LED)));
     const high = Math.max(8, Math.min(512, Math.round(height / LED)));
     this._busy = true;
