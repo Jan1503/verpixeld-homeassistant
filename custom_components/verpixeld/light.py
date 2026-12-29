@@ -15,7 +15,7 @@ from .api import part
 from .const import DASHBOARD_EXTENSION, DOMAIN
 from .coordinator import VerpixeldConfigEntry, VerpixeldCoordinator
 from .entity import WallEntity, add_walls
-from .models import OLD_SHOW_CANVAS, SHOW_CANVAS, Json
+from .models import SHOW_CANVAS, Json
 from .presets import Preset
 from .sources import camera_addresses, media_address
 
@@ -121,18 +121,18 @@ class WallLight(WallEntity, LightEntity):
         self, method: str, extension: str | None = None, arguments: list[Any] | None = None
     ) -> None:
         """Something an extension offers to do, like the next picture."""
-        canvas = self._canvas_of(extension)
-        await self.tell(f"/api/layout/invoke/{part(canvas)}", {"methodName": method, "args": arguments or []})
+        self.needs(4)
+        path = f"/api/canvas/{part(self._canvas_of(extension))}/extension/actions/{part(method)}"
+        await self.tell(path, {"arguments": arguments or []})
 
     def _canvas_of(self, extension: str | None) -> str:
         """Where an extension runs: on top, or in the layout. Without a name there must be only one."""
         wall = self.wall
         running = [(canvas, name) for canvas, name in wall.contents.items()]
         if wall.show and wall.show.name:
-            own = SHOW_CANVAS if self.coordinator.client.host.api else OLD_SHOW_CANVAS
-            running.insert(0, (own, wall.show.name))
+            running.insert(0, (SHOW_CANVAS, wall.show.name))
             if extension is None:
-                return own
+                return SHOW_CANVAS
         wanted = (extension or "").strip().casefold()
         found = [canvas for canvas, name in running if not wanted or name.casefold() == wanted]
         if not found or (extension is None and len(found) > 1):

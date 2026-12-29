@@ -139,18 +139,27 @@ async def test_show_image(hass: HomeAssistant, host: FakeHost) -> None:
 @pytest.mark.usefixtures("running")
 async def test_call_method(hass: HomeAssistant, host: FakeHost) -> None:
     """The extension on top, or one of the layout."""
-    main, top = "/api/layout/invoke/Main", "/api/layout/invoke/Show"
+    main, top = (f"/api/canvas/{canvas}/extension/actions" for canvas in ("Main", "Show"))
     await act(hass, "verpixeld.call_method", LIGHT, method="Next")
-    assert host.told(main) == {"methodName": "Next", "args": []}
+    assert host.told(f"{main}/Next") == {"arguments": []}
     with pytest.raises(ServiceValidationError):
         await act(hass, "verpixeld.call_method", LIGHT, method="Next", extension="Fireplace")
     await act(hass, "verpixeld.show_extension", LIGHT, extension="Fireplace")
     host.tell()
     await settle(hass)
     await act(hass, "verpixeld.call_method", LIGHT, method="Poke", arguments=[1, "a"])
-    assert host.told(top) == {"methodName": "Poke", "args": [1, "a"]}
+    assert host.told(f"{top}/Poke") == {"arguments": [1, "a"]}
     await act(hass, "verpixeld.call_method", LIGHT, method="Next", extension="analog clock")
-    assert host.paths()[-1] == main
+    assert host.paths()[-1] == f"{main}/Next"
+
+
+async def test_call_method_needs_a_newer_host(hass: HomeAssistant, entry: MockConfigEntry, host: FakeHost) -> None:
+    """The address came with version 4."""
+    host.api = 3
+    await hass.config_entries.async_setup(entry.entry_id)
+    await settle(hass)
+    with pytest.raises(HomeAssistantError):
+        await act(hass, "verpixeld.call_method", LIGHT, method="Next")
 
 
 @pytest.mark.usefixtures("running")

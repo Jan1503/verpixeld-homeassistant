@@ -36,7 +36,7 @@ They are aimed at the light of a wall.
 | `verpixeld.show_camera` | `camera`, optional `title` and `duration` |
 | `verpixeld.show_image` | `image` (from the media browser, or an address), optional `title` and `duration` |
 | `verpixeld.hide_extension` | Takes away an extension, a camera or a picture |
-| `verpixeld.call_method` | `method`, optional `extension` and `arguments`: something a running extension offers, like the next picture |
+| `verpixeld.call_method` | `method`, optional `extension` and `arguments`: something a running extension offers, like the next picture. Needs verpixeld 2026.12.18 or newer |
 | `verpixeld.set_alarm` | `time`, optional `days`, `station`, `volume`, `fade`, `name` and `enabled`. Changes the alarm with this name or adds it |
 | `verpixeld.show_message` | `message`, optional `title`, `severity` (`info`, `success`, `warning`, `error`) and `duration` |
 

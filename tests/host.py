@@ -64,7 +64,7 @@ class EventStream(AiohttpClientMockResponse):
 class FakeHost:
     """Its attributes may be changed while a test runs."""
 
-    def __init__(self, mocker: AiohttpClientMocker, api: int = 3) -> None:
+    def __init__(self, mocker: AiohttpClientMocker, api: int = 4) -> None:
         self.down = False
         self.sent: list[tuple[str, Any]] = []
         # Path without the wall -> message of the refusal, or a status.
